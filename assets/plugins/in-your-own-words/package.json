@@ -1,0 +1,6 @@
+{
+  "name": "in-your-own-words",
+  "version": "1.0.0",
+  "description": "Before executing a request, restate it in your own words (goal, problem, scope, assumptions, plan) and get it confirmed when it is ambiguous, broad or hard to undo",
+  "keywords": ["intent", "clarify", "restate", "confirm", "understanding"]
+}
