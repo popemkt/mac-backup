@@ -8,10 +8,10 @@
 {
   antigravity-cli = {
     pname = "antigravity-cli";
-    version = "1.5.18-6386224290725888";
+    version = "1.5.20-6722198040346624";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.18-6386224290725888/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-pJYHI+2c9bWscu1UHbjfTWJ0F5UmHrk6RoEAbMsj1a0=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.20-6722198040346624/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-einVWf7YlkcahG4GcCPu6E5L7WBlTx3QyeAPcGcVZes=";
     };
   };
   axioms = {
@@ -35,10 +35,10 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.7";
+    version = "8.1.8";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.7/CLIProxyAPI_8.1.7_darwin_aarch64.tar.gz";
-      sha256 = "sha256-Zn5vJHPomKw6bRbAHJzlzfc5oTtSjMgNMoZRo1BpGiw=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.8/CLIProxyAPI_8.1.8_darwin_aarch64.tar.gz";
+      sha256 = "sha256-zjReisqQ3HZiD+3v/U6xthFNbUB0dMUt9O/wOKucNKY=";
     };
   };
   cursor-cli = {
@@ -78,12 +78,12 @@
   };
   ntfy-image = {
     pname = "ntfy-image";
-    version = "v2.38.2";
+    version = "v2.38.3";
     src = dockerTools.pullImage {
       imageName = "binwiederhier/ntfy";
-      imageDigest = "sha256:ca35419d29a834824db2440fa9320897fbe40b026c5fc2360c76ed3501b5e716";
-      sha256 = "sha256-igHeI4uKgI9BoXDpMZVJ5CfZcFMMKBURamivvhf3JE4=";
-      finalImageTag = "v2.38.2";
+      imageDigest = "sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51";
+      sha256 = "sha256-RwO2n3PKU30dODpJ/KNR3nYTIH6w5b51s6oSywS7VTQ=";
+      finalImageTag = "v2.38.3";
       os = "linux";
       arch = "amd64";
     };
