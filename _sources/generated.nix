@@ -8,10 +8,10 @@
 {
   antigravity-cli = {
     pname = "antigravity-cli";
-    version = "1.5.20-6722198040346624";
+    version = "1.5.21-6662629461196800";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.20-6722198040346624/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-einVWf7YlkcahG4GcCPu6E5L7WBlTx3QyeAPcGcVZes=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.21-6662629461196800/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-RcmSrHoIR1/olaT8fLuGX2LYRUAn8vUXSlkCxGIbQms=";
     };
   };
   axioms = {
@@ -35,18 +35,18 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.8";
+    version = "8.1.11";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.8/CLIProxyAPI_8.1.8_darwin_aarch64.tar.gz";
-      sha256 = "sha256-zjReisqQ3HZiD+3v/U6xthFNbUB0dMUt9O/wOKucNKY=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.11/CLIProxyAPI_8.1.11_darwin_aarch64.tar.gz";
+      sha256 = "sha256-SZTxI4Yi6Sa8JDSuRJHVvK3BFTcmvDidpjjZFd59auQ=";
     };
   };
   cursor-cli = {
     pname = "cursor-cli";
-    version = "2026.11.22-e9042b2";
+    version = "2026.12.01-2cce722";
     src = fetchurl {
-      url = "https://downloads.cursor.com/lab/2026.11.22-e9042b2/darwin/arm64/agent-cli-package.tar.gz";
-      sha256 = "sha256-kvOeRIIYiXU4vYAc2wHWkQarN6hqrz3A5rVRWcebdeI=";
+      url = "https://downloads.cursor.com/lab/2026.12.01-2cce722/darwin/arm64/agent-cli-package.tar.gz";
+      sha256 = "sha256-EMPsh4KSI4tB7YgwtXGypT4pnp7xS+gpfFiVSZa0/2o=";
     };
   };
   genoffice = {
