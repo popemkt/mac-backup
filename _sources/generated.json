@@ -8,11 +8,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-RcmSrHoIR1/olaT8fLuGX2LYRUAn8vUXSlkCxGIbQms=",
+            "sha256": "sha256-w5P428/JfBskC3R1UArhh3noQDYWmziPq9E/GeKflVw=",
             "type": "url",
-            "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.21-6662629461196800/linux-x64/cli_linux_x64.tar.gz"
+            "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.23-4790387785728000/linux-x64/cli_linux_x64.tar.gz"
         },
-        "version": "1.5.21-6662629461196800"
+        "version": "1.5.23-4790387785728000"
     },
     "axioms": {
         "cargoLock": null,
@@ -59,11 +59,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-SZTxI4Yi6Sa8JDSuRJHVvK3BFTcmvDidpjjZFd59auQ=",
+            "sha256": "sha256-9/wr1Xzg5/e3NxLuzRYYX6sDYcPIcIogKtJgFgBMLw4=",
             "type": "url",
-            "url": "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.11/CLIProxyAPI_8.1.11_darwin_aarch64.tar.gz"
+            "url": "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.14/CLIProxyAPI_8.1.14_darwin_aarch64.tar.gz"
         },
-        "version": "8.1.11"
+        "version": "8.1.14"
     },
     "cursor-cli": {
         "cargoLock": null,
@@ -74,11 +74,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-EMPsh4KSI4tB7YgwtXGypT4pnp7xS+gpfFiVSZa0/2o=",
+            "sha256": "sha256-P5fMd1qlVH83/Ks36AyMp2xttynJ3yeMEO81EifyZUc=",
             "type": "url",
-            "url": "https://downloads.cursor.com/lab/2026.12.01-2cce722/darwin/arm64/agent-cli-package.tar.gz"
+            "url": "https://downloads.cursor.com/lab/2026.12.02-8b70b6c/darwin/arm64/agent-cli-package.tar.gz"
         },
-        "version": "2026.12.01-2cce722"
+        "version": "2026.12.02-8b70b6c"
     },
     "genoffice": {
         "cargoLock": null,
@@ -89,11 +89,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-6bPKhDkVR8OcQoO9gsjkXzz9KE9ixd1R3wTSfqt5HHI=",
+            "sha256": "sha256-BVv9iSTJsHFbhgWwE4b7AfVP5Ks6xZ/HVuKm213hvkk=",
             "type": "url",
-            "url": "https://github.com/genspark-ai/genoffice/releases/download/v0.13.886/GenOffice-0.13.886-arm64.dmg"
+            "url": "https://github.com/genspark-ai/genoffice/releases/download/v0.14.96/GenOffice-0.14.96-arm64.dmg"
         },
-        "version": "0.13.886"
+        "version": "0.14.96"
     },
     "kb": {
         "cargoLock": null,
@@ -123,11 +123,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-/9bghrpvaKR0j4DqqLOCRKnPeLBcB2ND114CMP6UQLQ=",
+            "sha256": "sha256-+SBgXyzeasVLvEgDwvprOmpg9fLvLCWtyFOvfHOStCY=",
             "type": "url",
-            "url": "https://github.com/logseq/logseq/releases/download/2.0.2/Logseq-darwin-arm64-2.0.2.zip"
+            "url": "https://github.com/logseq/logseq/releases/download/2.0.3/Logseq-darwin-arm64-2.0.3.zip"
         },
-        "version": "2.0.2"
+        "version": "2.0.3"
     },
     "ntfy-image": {
         "cargoLock": null,
@@ -173,10 +173,10 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-zH3/yTjW+5FEXipMN4JdyTP/Ox16SAqfF7+LT3c1dCE=",
+            "sha256": "sha256-OJL1CVVIohomuvJcWCjgE5BagbPGnEjolhQ0pxftiXg=",
             "type": "url",
-            "url": "https://github.com/voidzero-dev/vite-plus/releases/download/v1.8.0/vp-aarch64-apple-darwin.tar.gz"
+            "url": "https://github.com/voidzero-dev/vite-plus/releases/download/v1.9.0/vp-aarch64-apple-darwin.tar.gz"
         },
-        "version": "1.8.0"
+        "version": "1.9.0"
     }
 }
