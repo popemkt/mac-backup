@@ -8,10 +8,10 @@
 {
   antigravity-cli = {
     pname = "antigravity-cli";
-    version = "1.5.23-4790387785728000";
+    version = "1.5.25-4542227695927296";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.23-4790387785728000/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-w5P428/JfBskC3R1UArhh3noQDYWmziPq9E/GeKflVw=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.25-4542227695927296/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-G0YCi1ecnhTd/zUsql2SGk6ca9gc36k2q0xI7FwhchA=";
     };
   };
   axioms = {
@@ -35,18 +35,18 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.14";
+    version = "8.1.15";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.14/CLIProxyAPI_8.1.14_darwin_aarch64.tar.gz";
-      sha256 = "sha256-9/wr1Xzg5/e3NxLuzRYYX6sDYcPIcIogKtJgFgBMLw4=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.15/CLIProxyAPI_8.1.15_darwin_aarch64.tar.gz";
+      sha256 = "sha256-iK0VY84GBF+mZpW3TP7VlwNHAmtii3wW7swOyMgSeR0=";
     };
   };
   cursor-cli = {
     pname = "cursor-cli";
-    version = "2026.12.02-8b70b6c";
+    version = "2026.12.04-3564be9";
     src = fetchurl {
-      url = "https://downloads.cursor.com/lab/2026.12.02-8b70b6c/darwin/arm64/agent-cli-package.tar.gz";
-      sha256 = "sha256-P5fMd1qlVH83/Ks36AyMp2xttynJ3yeMEO81EifyZUc=";
+      url = "https://downloads.cursor.com/lab/2026.12.04-3564be9/darwin/arm64/agent-cli-package.tar.gz";
+      sha256 = "sha256-mk6UCfHHUFgnKJIpqMgyfCq1eWImQC8JThqMyOnF2R0=";
     };
   };
   genoffice = {
@@ -70,10 +70,10 @@
   };
   logseq = {
     pname = "logseq";
-    version = "2.0.3";
+    version = "2.0.4";
     src = fetchurl {
-      url = "https://github.com/logseq/logseq/releases/download/2.0.3/Logseq-darwin-arm64-2.0.3.zip";
-      sha256 = "sha256-+SBgXyzeasVLvEgDwvprOmpg9fLvLCWtyFOvfHOStCY=";
+      url = "https://github.com/logseq/logseq/releases/download/2.0.4/Logseq-darwin-arm64-2.0.4.zip";
+      sha256 = "sha256-3Abv6IQDd9TOLZahGst0CdCbNjI6AdnJBW47Crv6Nl4=";
     };
   };
   ntfy-image = {
