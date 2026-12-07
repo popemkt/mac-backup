@@ -35,10 +35,10 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.15";
+    version = "8.1.17";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.15/CLIProxyAPI_8.1.15_darwin_aarch64.tar.gz";
-      sha256 = "sha256-iK0VY84GBF+mZpW3TP7VlwNHAmtii3wW7swOyMgSeR0=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.17/CLIProxyAPI_8.1.17_darwin_aarch64.tar.gz";
+      sha256 = "sha256-J1BVo+jp6GpNdjU0ITzsoNuB309jtSdLioVPXfOntJg=";
     };
   };
   cursor-cli = {
