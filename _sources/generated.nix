@@ -8,10 +8,10 @@
 {
   antigravity-cli = {
     pname = "antigravity-cli";
-    version = "1.5.25-4542227695927296";
+    version = "1.5.27-6126849739325440";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.25-4542227695927296/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-G0YCi1ecnhTd/zUsql2SGk6ca9gc36k2q0xI7FwhchA=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.27-6126849739325440/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-cmW5sc5o/OTlsp4SvPuyxnoExnXVsfdpjtbWk+k0ItI=";
     };
   };
   axioms = {
@@ -35,10 +35,10 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.17";
+    version = "8.1.19";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.17/CLIProxyAPI_8.1.17_darwin_aarch64.tar.gz";
-      sha256 = "sha256-J1BVo+jp6GpNdjU0ITzsoNuB309jtSdLioVPXfOntJg=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.19/CLIProxyAPI_8.1.19_darwin_aarch64.tar.gz";
+      sha256 = "sha256-rv9j9tuqTK9atU+J5QWOmmcM8/JfXcQel5WOYJYg7oI=";
     };
   };
   cursor-cli = {
@@ -51,10 +51,10 @@
   };
   genoffice = {
     pname = "genoffice";
-    version = "0.14.96";
+    version = "0.14.625";
     src = fetchurl {
-      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.14.96/GenOffice-0.14.96-arm64.dmg";
-      sha256 = "sha256-BVv9iSTJsHFbhgWwE4b7AfVP5Ks6xZ/HVuKm213hvkk=";
+      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.14.625/GenOffice-0.14.625-arm64.dmg";
+      sha256 = "sha256-uewkkcc05gTaCUN74YoAwRm82VQPfpm91rZ1bw8dEl0=";
     };
   };
   kb = {
@@ -78,12 +78,12 @@
   };
   ntfy-image = {
     pname = "ntfy-image";
-    version = "v2.38.3";
+    version = "v2.38.4";
     src = dockerTools.pullImage {
       imageName = "binwiederhier/ntfy";
-      imageDigest = "sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51";
-      sha256 = "sha256-RwO2n3PKU30dODpJ/KNR3nYTIH6w5b51s6oSywS7VTQ=";
-      finalImageTag = "v2.38.3";
+      imageDigest = "sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559";
+      sha256 = "sha256-lixji4pbHEOOgtCxyAjcVmvoM9grEL7qUlXUEtg3FiQ=";
+      finalImageTag = "v2.38.4";
       os = "linux";
       arch = "amd64";
     };
@@ -98,10 +98,10 @@
   };
   vite-plus = {
     pname = "vite-plus";
-    version = "1.9.0";
+    version = "1.10.0";
     src = fetchurl {
-      url = "https://github.com/voidzero-dev/vite-plus/releases/download/v1.9.0/vp-aarch64-apple-darwin.tar.gz";
-      sha256 = "sha256-OJL1CVVIohomuvJcWCjgE5BagbPGnEjolhQ0pxftiXg=";
+      url = "https://github.com/voidzero-dev/vite-plus/releases/download/v1.10.0/vp-aarch64-apple-darwin.tar.gz";
+      sha256 = "sha256-1/W1mBoaMdlfbbICcalSt2TgKDysq99gyP9T5R3yUDE=";
     };
   };
 }
