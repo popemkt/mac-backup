@@ -11,6 +11,8 @@ on:
     - cron: "41 * * * *"
 
 permissions:
+  # actions: write lets scripts/merge-update-pr start Validate on main.
+  actions: write
   attestations: read
   contents: write
   pull-requests: write
@@ -76,6 +78,4 @@ jobs:
         if: steps.create-pull-request.outputs.pull-request-number != ''
         env:
           GH_TOKEN: ${{ secrets.UPDATE_GITHUB_SOURCES_TOKEN || github.token }}
-        run: |
-          gh pr merge --squash --delete-branch \
-            "${{ steps.create-pull-request.outputs.pull-request-number }}"
+        run: scripts/merge-update-pr "${{ steps.create-pull-request.outputs.pull-request-number }}"
