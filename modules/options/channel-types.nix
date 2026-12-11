@@ -14,6 +14,18 @@ in
     default = [ ];
   };
 
+  # Environment variables by name, each declared once: two stacks setting the
+  # same variable is an evaluation error rather than a silent winner, since
+  # one value would be lost.
+  environment = {
+    type = types.attrsOf (
+      types.unique {
+        message = "An environment variable is declared once: declare it in one module.";
+      } types.str
+    );
+    default = { };
+  };
+
   # MCP servers by name. Servers from several stacks merge by name, but each
   # server is declared once, whole: a second declaration of a name is an
   # evaluation error rather than a merge of two servers' args and env

@@ -28,6 +28,27 @@ in
   };
 
   config = lib.mkIf config.my.stacks.bb.enable {
+    # What bb hands to every agent it starts (its machine environment, set by
+    # modules/common/home-manager/bb-machine-env/). Not the managed env
+    # below, which only reaches bb's own server and daemon.
+    my.pkgs.bbMachineEnv = {
+      # Claude Code's cache lifetime for everything outside the main
+      # conversation: subagents, workflows, background and helper requests.
+      # bb's account pool sets ENABLE_PROMPT_CACHING_1H=1 on every Claude
+      # thread, because behind bb's proxy URL Claude Code would otherwise
+      # fall back to a 5-minute cache, and a direct subscription login gets
+      # 1 hour. That variable also moves the subagents to 1 hour, which a
+      # direct login does not. A 1-hour cache write costs 2x the input price
+      # against 1.25x for 5 minutes, and a subagent lives for minutes and
+      # never comes back within the hour, so it pays the premium for
+      # nothing: about 9% of a bb subagent's cost in the transcripts
+      # measured on 2026-12-11. The main conversation keeps its 1 hour. This
+      # overrides ENABLE_PROMPT_CACHING_1H for subagents only; checked in a
+      # thread, where a subagent's cache writes showed ephemeral_5m and the
+      # main conversation's ephemeral_1h.
+      CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL = "5m";
+    };
+
     # The repo's own bb plugins, installed from the revision being applied
     # (its Nix store copy) by modules/common/home-manager/bb-plugins/.
     my.pkgs.bbPlugins = [

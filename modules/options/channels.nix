@@ -64,6 +64,15 @@
     description = "bb plugins kept in this repo (folders relative to the repo root, installed from the Nix store) contributed by stacks.";
     executor = "home";
   };
+  # Set in the person's own bb server by bb-machine-env-sync
+  # (modules/common/home-manager/bb-machine-env/): bb's machine environment is
+  # what bb hands to every agent process it starts, and a different layer from
+  # ~/.bb/env.json (my.stacks.bb.env), which reaches only bb's server and daemon.
+  bbMachineEnv = {
+    description = "Environment variables (name = value) bb gives every agent it starts, contributed by stacks.";
+    executor = "home";
+    type = "environment";
+  };
   # Attribute names in nixpkgs. NixOS's system module hands them to nix-ld,
   # so prebuilt binaries (npm, browser downloads) find them at run time.
   nixLdLibraries = {
