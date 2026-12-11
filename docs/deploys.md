@@ -22,8 +22,9 @@ shared-server: pull-deploy-poll.timer (every 2 min)
 
 [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) runs
 [`scripts/deploy-gate`](../scripts/deploy-gate) every time Validate or
-Tailscale reconcile finishes on `main`, hourly as a
-safety net, and by hand (`gh workflow run deploy.yml`). It looks at `main`'s
+Tailscale reconcile finishes on `main`, when a Validate run a bot
+started passes (below), hourly as a safety net, and by hand
+(`gh workflow run deploy.yml`). It looks at `main`'s
 first-parent commits after `deploy` and pushes `deploy` to the newest one
 that is green:
 
@@ -35,7 +36,14 @@ that is green:
   `GITHUB_TOKEN`, whose push starts no workflow, so they merge through
   [`scripts/merge-update-pr`](../scripts/merge-update-pr), which then starts
   Validate on `main` by hand; without it their commits would never be green
-  and `deploy` would stop at the last human merge.
+  and `deploy` would stop at the last human merge. GitHub announces the
+  end of a run that token started to no workflow either, so that Validate
+  emits no `workflow_run`: once its other jobs pass, its
+  `start-deploy-gate` job starts the gate itself with the run's id
+  (`after-run`), and the gate waits for that run to end before it reads
+  it. Without it a bot's commit waited for the gate's hourly schedule,
+  which GitHub ran about every 9 hours (median gap between scheduled runs,
+  2026-11-26 to 12-11).
 - **Tailscale reconcile** (`tailscale-reconcile.yml`) is the one workflow
   that writes Tailscale state. It runs on pushes that touch its paths, and
   every run reconciles **the current `main`**, not the commit that triggered
@@ -254,7 +262,9 @@ post-switch steps and a failed unit per bad commit.
   trigger, a later reconcile that replaced the candidate's state holding
   it, the path filters matching the workflows, the reconcile checking out
   the current `main` and ending every run with a policy apply (and the PR
-  workflow applying nothing), pull-request runs not counting, never
+  workflow applying nothing), a bot-started Validate starting the gate
+  once its other jobs pass and the gate waiting for that run,
+  pull-request runs not counting, never
   moving backwards, a concurrent move winning, and refusing a `deploy` off
   `main`.
 

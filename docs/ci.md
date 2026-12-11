@@ -6,7 +6,7 @@ applies, and the rest maintain it.
 | Workflow | Trigger | What it answers |
 |---|---|---|
 | `validate.yml` | PR, push to `main`, after a bot merge (`scripts/merge-update-pr`), manual | Is the repo green? |
-| `deploy.yml` | a gating workflow finishing on `main`, hourly, manual | Which `main` commit may shared-server run? |
+| `deploy.yml` | a gating workflow finishing on `main`, a bot-started Validate passing, hourly, manual | Which `main` commit may shared-server run? |
 | `update-github-sources.yml` | schedule / manual | Are the GitHub release pins current? |
 | `tailscale-policy.yml` | PRs changing the policy | Is the Tailscale ACL valid? |
 | `tailscale-reconcile.yml` | push to `main` that can change Tailscale state, manual | Does the tailnet match the current `main` (Services, then policy)? |
