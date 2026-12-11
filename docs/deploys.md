@@ -27,9 +27,15 @@ safety net, and by hand (`gh workflow run deploy.yml`). It looks at `main`'s
 first-parent commits after `deploy` and pushes `deploy` to the newest one
 that is green:
 
-- **Validate** (`validate.yml`) succeeded on that commit itself. A commit
+- **Validate** (`validate.yml`) succeeded on that commit itself, in a run
+  on `main` started by a push or by hand (`workflow_dispatch`). A commit
   pushed together with others, or whose run was cancelled by a newer push,
-  has no passing run of its own and is never a target.
+  has no passing run of its own and is never a target. The update bots
+  (`update-kb.yml`, `update-github-sources.yml`) merge with the run's own
+  `GITHUB_TOKEN`, whose push starts no workflow, so they merge through
+  [`scripts/merge-update-pr`](../scripts/merge-update-pr), which then starts
+  Validate on `main` by hand; without it their commits would never be green
+  and `deploy` would stop at the last human merge.
 - **Tailscale reconcile** (`tailscale-reconcile.yml`) is the one workflow
   that writes Tailscale state. It runs on pushes that touch its paths, and
   every run reconciles **the current `main`**, not the commit that triggered

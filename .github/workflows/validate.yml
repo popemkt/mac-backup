@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - main
+  # scripts/merge-update-pr starts it on main after a bot merge, whose push
+  # starts no workflow (docs/deploys.md → The gate).
+  workflow_dispatch:
 
 permissions:
   attestations: read
@@ -36,7 +39,7 @@ jobs:
 
       - name: Validate formatting and evaluation
         run: |
-          nix develop -c shellcheck .githooks/pre-commit scripts/github-sources scripts/deadnix-repo scripts/check-tailscale-policy.sh scripts/dev scripts/deploy-gate scripts/lib/deploy-guard.sh scripts/lib/post-switch.sh scripts/tests/deploy-gate-check.sh scripts/tests/gh-runs-stub.sh
+          nix develop -c shellcheck .githooks/pre-commit scripts/github-sources scripts/deadnix-repo scripts/check-tailscale-policy.sh scripts/dev scripts/deploy-gate scripts/merge-update-pr scripts/lib/deploy-guard.sh scripts/lib/post-switch.sh scripts/tests/deploy-gate-check.sh scripts/tests/gh-runs-stub.sh
           nix develop -c actionlint
           nix develop -c sh -c 'find . -name "*.nix" -not -path "./.git/*" -print0 | xargs -0 nixfmt --check'
           nix develop -c statix check .
