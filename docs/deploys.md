@@ -129,8 +129,8 @@ switching, and a pause during a switch waits for it to finish.
 
 [`scripts/lib/post-switch.sh`](../scripts/lib/post-switch.sh) is the one
 home of what follows every switch, run by both `rebuild` and the agent:
-`bb-plugins-sync` (rebuild: the person running it; the agent: every person
-on the host, as them), a restart of `tailscale-services.service`, and
+`bb-plugins-sync` and `bb-machine-env-sync` (rebuild: the person running it;
+the agent: every person on the host, as them), a restart of `tailscale-services.service`, and
 `restart-app --status`. Restarts of apps with an `idleCheck` (bb's host
 daemon) stay deferred: that lives in the switch's activation
 (`modules/nixos/system/services.nix`), which the agent runs like any switch,

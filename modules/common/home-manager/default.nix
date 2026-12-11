@@ -10,6 +10,7 @@ _:
     ./git.nix
     ./packages.nix
     ./npm-global.nix
+    ./bb-machine-env
     ./bb-plugins
     ./mcp-servers
     ./shell.nix

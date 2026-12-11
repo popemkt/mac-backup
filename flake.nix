@@ -378,6 +378,10 @@
         mcp-servers-check = import ./modules/common/home-manager/mcp-servers/tests.nix {
           inherit pkgs;
         };
+        # bb-machine-env-sync, run against a fake bb.
+        bb-machine-env-check = import ./modules/common/home-manager/bb-machine-env/tests.nix {
+          inherit pkgs;
+        };
         # The local proxy's CA script and Caddy configuration, run on a high
         # port in front of a test app.
         local-proxy-check = import ./modules/stacks/local-proxy/tests.nix { inherit pkgs; };
@@ -436,6 +440,12 @@
       checks.x86_64-linux.mcp-servers-check = import ./modules/common/home-manager/mcp-servers/tests.nix {
         pkgs = pkgsFor "x86_64-linux";
       };
+
+      checks.x86_64-linux.bb-machine-env-check =
+        import ./modules/common/home-manager/bb-machine-env/tests.nix
+          {
+            pkgs = pkgsFor "x86_64-linux";
+          };
 
       # The same local-proxy check on Linux, minus macOS's own verifier, so
       # the CA script and Caddy configuration can be exercised off a Mac.

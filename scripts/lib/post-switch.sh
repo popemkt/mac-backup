@@ -15,27 +15,31 @@ dotfiles_as_root() {
   fi
 }
 
-# dotfiles_post_switch <person>...: the steps, with the people whose bb
-# plugins to converge (rebuild: who runs it; the agent: everyone on the host).
+# dotfiles_post_switch <person>...: the steps, with the people whose bb to
+# converge (rebuild: who runs it; the agent: everyone on the host).
 dotfiles_post_switch() {
-  local person sync home
+  local person name sync home
 
-  # Converge bb plugins to their source in the generation just applied (the
-  # plugin folders are in its closure). Home Manager activation runs the
-  # same installer, but only when the generation changes: a sync activation
-  # skipped (no bb server answering) or an interrupted activation would
-  # otherwise stay stale. Unchanged plugins are skipped by store hash. It
-  # reaches only that person's own bb, run as them with their home.
+  # Converge each person's own bb to what the generation just applied
+  # declares: its plugins (bb-plugins-sync, the plugin folders are in the
+  # closure) and its machine environment (bb-machine-env-sync). Home Manager
+  # activation runs the same syncs, but only when the generation changes: a
+  # sync activation skipped (no bb server answering) or an interrupted
+  # activation would otherwise stay stale. Unchanged plugins are skipped by
+  # store hash. Each reaches only that person's own bb, run as them with
+  # their home; a person without one (the stack is off) is skipped.
   for person in "$@"; do
-    sync="/etc/profiles/per-user/$person/bin/bb-plugins-sync"
-    [[ -x "$sync" ]] || continue
-    if [[ "$(id -un)" == "$person" ]]; then
-      "$sync" || echo "post-switch: bb-plugins-sync failed for $person; rerun it by hand." >&2
-    else
-      home="$(getent passwd "$person" | cut -d: -f6)"
-      dotfiles_as_root runuser -u "$person" -- env HOME="$home" "$sync" ||
-        echo "post-switch: bb-plugins-sync failed for $person; they can rerun it by hand." >&2
-    fi
+    for name in bb-plugins-sync bb-machine-env-sync; do
+      sync="/etc/profiles/per-user/$person/bin/$name"
+      [[ -x "$sync" ]] || continue
+      if [[ "$(id -un)" == "$person" ]]; then
+        "$sync" || echo "post-switch: $name failed for $person; rerun it by hand." >&2
+      else
+        home="$(getent passwd "$person" | cut -d: -f6)"
+        dotfiles_as_root runuser -u "$person" -- env HOME="$home" "$sync" ||
+          echo "post-switch: $name failed for $person; they can rerun it by hand." >&2
+      fi
+    done
   done
 
   [[ "$(uname -s)" == Linux ]] || return 0
