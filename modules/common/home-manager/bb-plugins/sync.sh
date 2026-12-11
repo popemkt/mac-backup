@@ -3,7 +3,8 @@
 # prepends: home, plugins (an array of <plugin>=<store path>), absolute
 # paths to every tool (cu: coreutils' bin, find, flock, node, npm), since
 # activation inherits no PATH worth trusting, and warn and lock_state
-# (../plugin-sources/sync-lib.sh). Every step that can fail is
+# (../plugin-sources/sync-lib.sh) and find_bb and own_bb_server
+# (../plugin-sources/bb-lib.sh). Every step that can fail is
 # guarded: this runs inside Home Manager activation, which must never abort
 # over a plugin. A failed plugin warns, keeps what bb runs now, and the next
 # sync retries it.
@@ -26,46 +27,11 @@ case "${1:-}" in
     ;;
 esac
 
-bb=""
-for candidate in \
-  "$(command -v bb 2>/dev/null || true)" \
-  "/Applications/bb.app/Contents/Resources/app.asar.unpacked/node_modules/bb-app/host-daemon/dist/bb" \
-  "$home/.local/bin/bb"; do
-  if [ -n "$candidate" ] && [ -x "$candidate" ]; then
-    bb="$candidate"
-    break
-  fi
-done
-if [ -z "$bb" ]; then
+find_bb || {
   warn "bb is unavailable; skipped its tracked plugins"
   exit 0
-fi
-
-# Whose server: outside a thread the bb CLI targets 127.0.0.1:38886 unless
-# the person's managed env sets BB_SERVER_URL (my.stacks.bb.env), and on a
-# host several people share that may be another person's server (its API
-# is unauthenticated). Install only into a server whose data directory is under
-# this account's home, so one person's sync never re-registers another's
-# plugins. This is also the readiness probe:
-# dataDir is empty when no server answers.
-data_dir=""
-if status="$("$bb" status --json 2>/dev/null)"; then
-  data_dir="$(printf '%s' "$status" | "$node" -e '
-    let s = ""; process.stdin.on("data", d => (s += d)).on("end", () => {
-      try { process.stdout.write(String(JSON.parse(s).dataDir ?? "")); } catch {}
-    });' 2>/dev/null)" || data_dir=""
-fi
-case "$data_dir" in
-  "")
-    warn "no bb server answered; skipped its tracked plugins until the next rebuild"
-    exit 0
-    ;;
-  "$home" | "$home"/*) ;;
-  *)
-    echo "bb-plugins-sync: the bb server here keeps its data in $data_dir, outside $home: it is another account's, so its plugins are left alone."
-    exit 0
-    ;;
-esac
+}
+own_bb_server "its tracked plugins" || exit 0
 
 state="${XDG_STATE_HOME:-$home/.local/state}/dotfiles/bb-plugins"
 lock_state "$state" "bb plugins" || exit 0

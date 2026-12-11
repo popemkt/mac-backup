@@ -88,6 +88,7 @@ let
 
     ''
     + builtins.readFile ../plugin-sources/sync-lib.sh
+    + builtins.readFile ../plugin-sources/bb-lib.sh
     + builtins.readFile ./sync.sh;
   };
 in
