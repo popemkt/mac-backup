@@ -17,6 +17,7 @@
   imports = [
     ./ai-agents
     ./bb
+    ./blender
     ./kb
     ./t3-code
     ./vpn

@@ -7,7 +7,7 @@ _:
     ./default.nix
     ./ai-agents/nixos.nix
     ./bb/nixos.nix
-    ./blender
+    ./blender/nixos.nix
     ./kb/nixos.nix
     ./mcp-edge
     ./monitoring
