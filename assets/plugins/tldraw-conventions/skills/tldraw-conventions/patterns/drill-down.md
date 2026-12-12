@@ -27,9 +27,16 @@ the board is a graph of zoom levels, not a single giant canvas.
   board). Only on items that have a page; a missing badge means "nothing deeper".
 - **Item page** — named as a breadcrumb, `Overview / Item` (deeper: `Overview / Item / Sub`), so
   the page list reads as a tree. Top-left carries **back badges** to every page that drills into
-  it — not only the parent; any grouping page counts. Below that, anything goes.
+  it as part of its grouping. Include each grouping that leads to the item. Below that,
+  anything goes.
 - **Cross-links** — an item page may drill into other item pages or other overviews. It's a graph:
   the same item can be reached from several groupings, and each of them appears in its back badges.
+- **Optional page map / graph** — when the page list grows or cross-links make the routes hard
+  to follow, offer the user a page map. If they want one, link it from the root overview. Draw one
+  node per content page using its actual title. Draw directed edges for the existing drill-down
+  routes and cross-links, with the root easy to spot. Use existing drill badges as shortcuts from
+  the map. Give the map a back badge to the root and keep item pages’ back badges tied to their
+  groupings.
 
 ## Rules
 
@@ -44,14 +51,15 @@ the board is a graph of zoom levels, not a single giant canvas.
   extend, don't clobber, an existing script). It arms on `pointer_down` and navigates on
   `pointer_up` — switching page on down lets the select tool finish the click on whatever sits
   under the cursor on the new page. Tell the user the badges are locked.
-- **Page order** — root overview first, item pages grouped after their primary parent in breadcrumb
-  order, `Agents` and `Audit log` last.
+- **Page order** — root overview first, then the page map if present, then item pages grouped
+  after their primary parent in breadcrumb order. Keep `Agents` and `Audit log` last.
 
 ## Checks
 
 Before reporting done, verify on the board (via `/exec`):
 
 - every `meta.drill.to` resolves to an existing page (no dead badges);
-- every item page has a back badge for each page that drills into it;
-- every page except the root is reachable from the root;
+- every item page has a back badge for each grouping that drills into it;
+- every content page is reachable from the root;
+- if present, the page map is reachable from the root and its routes match the board;
 - `helpers.getLints()` is clean on each page you touched.
