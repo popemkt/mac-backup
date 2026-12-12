@@ -7,6 +7,7 @@ _:
     ./default.nix
     ./ai-agents/darwin.nix
     ./bb/darwin.nix
+    ./blender/darwin.nix
     ./browsers
     ./kb/darwin.nix
     ./local-proxy
