@@ -9,6 +9,14 @@
 let
   inherit (pkgs) lib;
   home = "/bb-machine-env-test-home";
+  # Model an npm CLI's env-node shebang without inheriting a host Node.
+  # The executor must put this runtime on PATH; JSON parsing still uses -e.
+  fakeNode = pkgs.writeShellScriptBin "node" ''
+    if [ "$1" = -e ]; then
+      exec ${pkgs.nodejs}/bin/node "$@"
+    fi
+    exec ${pkgs.runtimeShell} "$@"
+  '';
   hmLib = lib // {
     hm.dag.entryAfter = after: data: { inherit after data; };
   };
@@ -30,7 +38,9 @@ let
             my.packageExecutors.bbMachineEnv = lib.mkOption { type = lib.types.attrsOf lib.types.str; };
           };
           config._module.args = {
-            inherit pkgs;
+            pkgs = pkgs // {
+              nodejs = fakeNode;
+            };
             osConfig.my.pkgs.bbMachineEnv = members;
           };
         }
@@ -86,8 +96,11 @@ pkgs.runCommand "bb-machine-env-check"
     sync = syncOf {
       CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL = "5m";
       SPACED = "a=b c";
+      QUOTED = "say \"hello\"";
+      EMPTY = "";
     };
-    shell = pkgs.runtimeShell;
+    envBin = "${pkgs.coreutils}/bin/env";
+    catBin = "${pkgs.coreutils}/bin/cat";
   }
   ''
     ${pkgs.bash}/bin/bash ${./tests.sh}
