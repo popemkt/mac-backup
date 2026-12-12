@@ -23,6 +23,7 @@
       cliProxyClients.tinycast.enable = true;
     };
     bb.enable = true;
+    blender.enable = true;
     browsers.enable = true;
     kb = {
       enable = true;
