@@ -52,6 +52,7 @@ export interface ResumePort {
   recentThreads(since: number): Promise<readonly ThreadSummary[]>;
   /** One thread, or null when it is gone. */
   thread(threadId: string): Promise<ThreadSummary | null>;
+  /** An ordered page of matching events. Sequence bounds are exclusive. */
   events(threadId: string, query: EventQuery): Promise<readonly EventRow[]>;
   loadRecord(threadId: string): Promise<ResumeRecord | null>;
   saveRecord(threadId: string, record: ResumeRecord): Promise<void>;
@@ -75,6 +76,9 @@ export interface Resumer {
 /** How far up a thread tree a child looks for a covering ancestor. */
 const MAX_ANCESTORS = 8;
 
+/** The BB thread events API accepts at most this many events per request. */
+const EVENT_PAGE_SIZE = 100;
+
 /** Skips worth a line in the plugin log: the person may wonder why this thread stayed stopped. */
 const LOGGED_SKIPS: Partial<Record<SkipReason, (settings: Settings) => string>> = {
   "waiting-on-user": () => "not resumed: was waiting on user",
@@ -88,6 +92,18 @@ export function createResumer(port: ResumePort): Resumer {
   // the other sees `null`. Across reloads the stored claim (interruptionSeq) is the guard.
   const inFlight = new Set<string>();
 
+  /** Read all matching events after the given sequence using BB's exclusive cursor. */
+  async function eventsAfter(threadId: string, types: EventQuery["types"], afterSeq?: number): Promise<EventRow[]> {
+    const rows: EventRow[] = [];
+    while (true) {
+      const page = await port.events(threadId, { types, order: "asc", limit: EVENT_PAGE_SIZE, afterSeq });
+      rows.push(...page);
+      const last = page.at(-1);
+      if (last === undefined || page.length < EVENT_PAGE_SIZE) return rows;
+      afterSeq = last.seq;
+    }
+  }
+
   /** The cut turn's interaction events: everything after the newest `turn/started` before `seq`. */
   async function waitingOnUser(threadId: string, interruptionSeq: number): Promise<boolean> {
     const [cutTurn] = await port.events(threadId, {
@@ -96,14 +112,7 @@ export function createResumer(port: ResumePort): Resumer {
       limit: 1,
       beforeSeq: interruptionSeq,
     });
-    return wasWaitingOnUser(
-      await port.events(threadId, {
-        types: INTERACTION_TYPES,
-        order: "asc",
-        limit: 200,
-        ...(cutTurn === undefined ? {} : { afterSeq: cutTurn.seq }),
-      }),
-    );
+    return wasWaitingOnUser(await eventsAfter(threadId, INTERACTION_TYPES, cutTurn?.seq));
   }
 
   async function covered(parentId: string | null, settings: Settings, depth: number): Promise<boolean> {
@@ -139,14 +148,7 @@ export function createResumer(port: ResumePort): Resumer {
       ...base,
       completedSinceRecord:
         record !== null &&
-        anyTurnCompleted(
-          await port.events(thread.id, {
-            types: ["turn/completed"],
-            order: "asc",
-            limit: 200,
-            afterSeq: record.interruptionSeq,
-          }),
-        ),
+        anyTurnCompleted(await eventsAfter(thread.id, ["turn/completed"], record.interruptionSeq)),
       waitingOnUser: await waitingOnUser(thread.id, interruptionSeq),
       parentCovers: await covered(thread.parentThreadId, settings, depth),
     };
