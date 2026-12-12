@@ -17,6 +17,7 @@ function fakeBb(init: { threads: ThreadSummary[]; events: Record<string, EventRo
     recentThreads: async (since) => init.threads.filter((t) => t.updatedAt >= since),
     thread: async (id) => init.threads.find((t) => t.id === id) ?? null,
     async events(threadId, query) {
+      if (query.limit > 100) throw new Error("Thread event limit cannot exceed 100");
       let rows = (init.events[threadId] ?? []).filter((row) => query.types.includes(row.type));
       if (query.afterSeq !== undefined) rows = rows.filter((row) => row.seq > query.afterSeq!);
       if (query.beforeSeq !== undefined) rows = rows.filter((row) => row.seq < query.beforeSeq!);
@@ -149,6 +150,29 @@ describe("waiting on the person", () => {
   test("a question answered before the cut does not hold the resume", async () => {
     const answered: EventRow = { ...question(6, "resolved"), data: { interaction: { id: "pi_a", status: "resolved" } } };
     const events = [...interruptedLog("host-daemon-restarted"), question(5, "pending"), answered];
+    const bb = fakeBb({ threads: [thread("thr_a")], events: { thr_a: events } });
+    await createResumer(bb.port).sweep();
+    assert.equal(bb.sent.length, 1);
+  });
+
+  test("a question resolved on the next page does not hold the resume", async () => {
+    const interaction = (seq: number, id: string, status: string): EventRow => ({
+      seq,
+      type: "system/interaction/lifecycle",
+      createdAt: NOW - 100_000,
+      data: { interaction: { id, status } },
+    });
+    const events: EventRow[] = [
+      { seq: 1, type: "turn/started", createdAt: NOW - 120_000, data: {} },
+      ...Array.from({ length: 49 }, (_, index) => [
+        interaction(index * 2 + 2, `pi_${index}`, "pending"),
+        interaction(index * 2 + 3, `pi_${index}`, "resolved"),
+      ]).flat(),
+      interaction(100, "pi_last", "pending"),
+      interaction(101, "pi_last", "resolving"),
+      interaction(102, "pi_last", "resolved"),
+      { seq: 103, type: "system/thread/interrupted", createdAt: NOW - 60_000, data: { reason: "host-daemon-restarted" } },
+    ];
     const bb = fakeBb({ threads: [thread("thr_a")], events: { thr_a: events } });
     await createResumer(bb.port).sweep();
     assert.equal(bb.sent.length, 1);
