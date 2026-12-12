@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "maintenance",
+  "version": "1.0.0",
+  "description": "The owner's maintenance conventions: how to upgrade, restart or change anything on a host",
+  "author": {
+    "name": "Hoang Nguyen Gia"
+  },
+  "keywords": ["maintenance", "upgrade", "restart"]
+}
