@@ -108,6 +108,9 @@ let
   fakeBbSync = pkgs.writeShellScriptBin "bb-plugins-sync" ''
     echo "$(id -un) $HOME" >> /var/lib/test/bb-plugins-sync
   '';
+  fakeBbMachineEnvSync = pkgs.writeShellScriptBin "bb-machine-env-sync" ''
+    echo "$(id -un) $HOME" >> /var/lib/test/bb-machine-env-sync
+  '';
   fakeRestartApp = pkgs.writeShellScriptBin "restart-app" ''
     echo "$*" >> /var/lib/test/restart-app
   '';
@@ -142,7 +145,10 @@ pkgs.testers.runNixOSTest {
 
     users.users.alice = {
       isNormalUser = true;
-      packages = [ fakeBbSync ];
+      packages = [
+        fakeBbSync
+        fakeBbMachineEnvSync
+      ];
     };
 
     nix.settings = {
@@ -245,6 +251,7 @@ pkgs.testers.runNixOSTest {
         assert sh("cat /nix/var/nix/profiles/system/configuration-revision") == c1
         assert count("tailscale-services") == ts + 1, "tailscale-services.service was not restarted"
         assert sh("tail -n1 /var/lib/test/bb-plugins-sync") == "alice /home/alice"
+        assert sh("tail -n1 /var/lib/test/bb-machine-env-sync") == "alice /home/alice"
         assert sh("tail -n1 /var/lib/test/restart-app") == "--status"
         machine.succeed(f"journalctl -u pull-deploy | grep -q 'pull-deploy: applied {c1}'")
         machine.fail("systemctl is-failed --quiet pull-deploy.service")

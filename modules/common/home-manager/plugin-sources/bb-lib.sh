@@ -26,7 +26,7 @@ find_bb() {
 # 127.0.0.1:38886 unless the person's managed env sets BB_SERVER_URL
 # (my.stacks.bb.env), and on a host several people share that may be another
 # person's server (its API is unauthenticated). <what> is a noun phrase for
-# what a refusal leaves alone ("<what> is left alone"), so one person's sync
+# what a refusal leaves alone ("it leaves <what> alone"), so one person's sync
 # never re-registers another's plugins or rewrites another's environment.
 # This is also the readiness probe: dataDir is empty when no server answers.
 own_bb_server() {
@@ -44,7 +44,7 @@ own_bb_server() {
       ;;
     "$home" | "$home"/*) return 0 ;;
     *)
-      echo "the bb server here keeps its data in $data_dir, outside $home: it is another account's, so $1 is left alone."
+      echo "the bb server here keeps its data in $data_dir, outside $home: it is another account's, so it leaves $1 alone."
       return 1
       ;;
   esac

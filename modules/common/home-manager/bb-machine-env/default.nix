@@ -45,6 +45,8 @@ let
       cu=${pkgs.coreutils}/bin
       flock=${pkgs.flock}/bin/flock
       node=${pkgs.nodejs}/bin/node
+      # The npm-installed bb CLI uses /usr/bin/env node during activation.
+      export PATH="${pkgs.nodejs}/bin:$PATH"
 
     ''
     + builtins.readFile ../plugin-sources/sync-lib.sh
