@@ -7,7 +7,9 @@
 # workflow for the push the merge makes, so the merged commit would never get
 # a Validate run, the deploy gate would never find it green, and shared-server
 # would never apply it (docs/deploys.md → The gate). A workflow_dispatch is the
-# one event that token may start a workflow with. With a personal token the
+# one event that token may start a workflow with. That run's end starts no
+# workflow_run either, so it starts the deploy gate itself when it passes
+# (validate.yml, start-deploy-gate). With a personal token the
 # push starts Validate too; the run started here then replaces it in
 # Validate's concurrency group, on the same or a newer main.
 #

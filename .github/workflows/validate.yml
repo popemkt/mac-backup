@@ -81,3 +81,26 @@ jobs:
 
       - name: kb media backup ownership
         run: ./scripts/check-kb-assets-backup.sh check
+
+  # GitHub announces no run its own token started, so a Validate that
+  # scripts/merge-update-pr started after a bot merge ends without the
+  # workflow_run that starts the deploy gate, and the bot's commit would wait
+  # for the gate's hourly schedule, which GitHub runs about every 9 hours
+  # (median gap, 2026-11-26 to 12-11). This run starts the gate itself, on
+  # green only, and the gate waits for this run to end before it reads it
+  # (docs/deploys.md → The gate). A dispatch is the one event that token
+  # may start a workflow with.
+  start-deploy-gate:
+    needs: [nix, kb-data]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.triggering_actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the deploy gate after this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: gh workflow run deploy.yml --repo "$REPO" --ref main -f after-run="$RUN"

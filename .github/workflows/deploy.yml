@@ -19,7 +19,14 @@ on:
   # A safety net for a completion event GitHub drops.
   schedule:
     - cron: "23 * * * *"
+  # By hand, or by a Validate run a bot started (validate.yml,
+  # start-deploy-gate), whose completion GitHub announces to no workflow.
   workflow_dispatch:
+    inputs:
+      after-run:
+        description: A run of this repository to wait for before deciding (its id)
+        type: string
+        default: ""
 
 permissions:
   actions: read
@@ -42,6 +49,15 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+
+      # The Validate run that started this one is still finishing its last
+      # job, and the gate takes only a completed run as green.
+      - name: Wait for the run that started this one
+        if: inputs.after-run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.after-run }}
+        run: gh run watch "$RUN" --interval 5 >/dev/null
 
       - name: Move deploy to the newest green commit
         env:

@@ -129,6 +129,15 @@ if grep -q 'action: apply' "$policy_yml"; then
 fi
 [[ "$(yq -r '.on.workflow_run.workflows | sort | join(",")' "$workflows/deploy.yml")" == "$(yq -r '.name' "$reconcile_yml"),Validate" ]] ||
   fail "deploy.yml must run after Validate and the reconcile workflow"
+# A Validate a bot started emits no workflow_run: once every other job of it
+# passed it starts the gate itself, and the gate waits for that run to end
+# before it reads it.
+# shellcheck disable=SC2016 # GitHub expressions, matched literally
+[[ "$(yq -r '((.jobs | keys) - ["start-deploy-gate"] | sort | join(",")) == (.jobs["start-deploy-gate"].needs | sort | join(","))' "$workflows/validate.yml")" == true &&
+  "$(yq -r '.jobs["start-deploy-gate"].if' "$workflows/validate.yml")" == *"github.event_name == 'workflow_dispatch'"*"github.triggering_actor == 'github-actions[bot]'"* &&
+  "$(yq -r '.jobs["start-deploy-gate"].steps[-1].run' "$workflows/validate.yml")" == *'gh workflow run deploy.yml'*'after-run="$RUN"'* &&
+  "$(yq -r '.jobs.advance.steps[] | select(.if == "inputs.after-run != '"''"'") | .run' "$workflows/deploy.yml")" == *'gh run watch "$RUN"'* ]] ||
+  fail "a bot-started Validate must start deploy.yml, which waits for that run first"
 
 # 1. No deploy branch yet: created at the newest green commit.
 a="$(commit a)"
