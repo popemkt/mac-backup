@@ -467,9 +467,13 @@ fi
 # Agent plugins report presence only. Their CLIs render versions
 # inconsistently (semver, git sha, or "unknown"), so version equality is not a
 # usable drift signal.
+#
+# row_filter is an extended regex a list line must match to count. Codex lists
+# its whole catalog with a STATUS column, so only its "installed," rows count;
+# Claude Code lists only installed plugins, so every line counts ('.').
 audit_agent_plugins() {
-  local label="$1" attr="$2"
-  shift 2
+  local label="$1" attr="$2" row_filter="$3"
+  shift 3
 
   local declared=() installed=() raw=()
 
@@ -488,6 +492,7 @@ audit_agent_plugins() {
   read_probe_into raw "$list_probe" "$label plugin list" || return 0
   mapfile -t installed < <(
     printf '%s\n' "${raw[@]}" \
+      | grep -E -- "$row_filter" \
       | grep -oE '[A-Za-z0-9_.-]+@[A-Za-z0-9_.-]+' \
       | sort -u
   )
@@ -511,9 +516,9 @@ audit_agent_plugins() {
 
 # Plugin declaration and list probes remain serial within this helper because
 # its report aggregation depends on both inputs.
-audit_agent_plugins "Claude Code" claudePlugins claude plugin list
+audit_agent_plugins "Claude Code" claudePlugins . claude plugin list
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}" \
-  audit_agent_plugins "Codex" codexPlugins codex plugin list
+  audit_agent_plugins "Codex" codexPlugins '[[:space:]]installed,' codex plugin list
 
 # MCP servers: mcp-servers-sync --check (modules/common/home-manager/
 # mcp-servers) prints one "<harness>: <name>" line per declared server a

@@ -15,8 +15,9 @@ lib.mkIf config.my.stacks.ai-agents.enable {
     casks = [ "terminal-browser" ];
 
     claudeMarketplaces = [
-      "terminal-browser=zenbu-labs/terminal-browser"
-      "claude-flightdeck=scasella/claude-flightdeck"
+      # Full https URLs: Claude Code clones owner/repo shorthand over ssh.
+      "terminal-browser=https://github.com/zenbu-labs/terminal-browser.git"
+      "claude-flightdeck=https://github.com/scasella/claude-flightdeck.git"
       # The repo's own plugins (assets/plugins), as the revision applied
       # has them; `agent-plugins-sync --path` tries a checkout's.
       "dotfiles=./assets/plugins"
