@@ -8,10 +8,10 @@
 {
   antigravity-cli = {
     pname = "antigravity-cli";
-    version = "1.5.27-6126849739325440";
+    version = "1.5.30-6546581994995712";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.27-6126849739325440/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-cmW5sc5o/OTlsp4SvPuyxnoExnXVsfdpjtbWk+k0ItI=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.30-6546581994995712/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-cW9K88cUkstrQqcbzjnM5/hhwwH2kZulNIwpWtsDYGA=";
     };
   };
   axioms = {
@@ -35,34 +35,34 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.19";
+    version = "8.1.24";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.19/CLIProxyAPI_8.1.19_darwin_aarch64.tar.gz";
-      sha256 = "sha256-rv9j9tuqTK9atU+J5QWOmmcM8/JfXcQel5WOYJYg7oI=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.24/CLIProxyAPI_8.1.24_darwin_aarch64.tar.gz";
+      sha256 = "sha256-6AdLxpyzlUC416EISj/WLi8I8zYLH2LR1dB/xJoUeZY=";
     };
   };
   cli-proxy-api-linux = {
     pname = "cli-proxy-api-linux";
-    version = "8.1.23";
+    version = "8.1.24";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.23/CLIProxyAPI_8.1.23_linux_amd64.tar.gz";
-      sha256 = "sha256-Kb+fjngiDGJ+O7BOepze0A2qAobny91vtZCrvR0B67I=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.24/CLIProxyAPI_8.1.24_linux_amd64.tar.gz";
+      sha256 = "sha256-bQiAu1CpP9WEcKlFm2EDaDWmT2dPZZjFvw8Js2gFjiU=";
     };
   };
   cursor-cli = {
     pname = "cursor-cli";
-    version = "2026.12.04-3564be9";
+    version = "2026.12.10-bbb5732";
     src = fetchurl {
-      url = "https://downloads.cursor.com/lab/2026.12.04-3564be9/darwin/arm64/agent-cli-package.tar.gz";
-      sha256 = "sha256-mk6UCfHHUFgnKJIpqMgyfCq1eWImQC8JThqMyOnF2R0=";
+      url = "https://downloads.cursor.com/lab/2026.12.10-bbb5732/darwin/arm64/agent-cli-package.tar.gz";
+      sha256 = "sha256-z1D/113RRoK+l8ywPHSCxoOv6rArSC+5zucM+1YCY38=";
     };
   };
   genoffice = {
     pname = "genoffice";
-    version = "0.14.625";
+    version = "0.14.835";
     src = fetchurl {
-      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.14.625/GenOffice-0.14.625-arm64.dmg";
-      sha256 = "sha256-uewkkcc05gTaCUN74YoAwRm82VQPfpm91rZ1bw8dEl0=";
+      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.14.835/GenOffice-0.14.835-arm64.dmg";
+      sha256 = "sha256-ALahk5tvRPH3VnWTURLKpLvxYyHKHT7yq/VZuXh5zwY=";
     };
   };
   kb = {
