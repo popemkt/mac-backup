@@ -69,16 +69,8 @@ file bodies rather than arbitrary server-side path strings, remains behind
 Cognee authentication, and is reachable remotely only through the authorized
 Tailscale Service.
 
-Open the external origin and sign in to verify the browser UI. Then provision
-the server's own agent key, which its loopback MCP bridge uses:
-
-```bash
-cognee-agent-setup
-```
-
-The command is idempotent: it validates or creates the key and restarts
-`cognee-mcp`. The agents that use Cognee run on the Macs as clients
-(below); their `cognee-client-setup` pins the lifecycle plugin configs to the
+Open the external origin and sign in to verify the browser UI. The agents that
+use Cognee run on the Macs as clients (below); their `cognee-client-setup` pins the lifecycle plugin configs to the
 self-hosted origin, which keeps a GUI agent process with stale environment
 variables from falling back to Cognee's separate `localhost:8011` development
 server.
@@ -91,13 +83,17 @@ another Cognee database or model stack.
 
 The server contributes no MCP server or agent plugin to the host's channels:
 those reach every person's agents on shared-server, and both would act with
-popemkt's key. Agents use Cognee from the Macs. They run only `cognee-mcp` as a
+popemkt's key. For the same reason the server runs no MCP bridge: one would
+listen on loopback with popemkt's key, open to every account on the host.
+Ollama's port (`127.0.0.1:11435`) is open to them too, but it only computes
+embeddings and holds no memory. Agents use Cognee from the Macs. They run only
+`cognee-mcp` as a
 loopback protocol bridge and point their lifecycle plugins at the central HTTPS
 origin.
 
 ```text
-remote agent -> 127.0.0.1:8001/mcp -> Tailscale HTTPS -> home Cognee
-remote browser ---------------------> Tailscale HTTPS -> home Cognee UI
+Mac agent   -> 127.0.0.1:8001/mcp -> Tailscale HTTPS -> shared-server Cognee
+Mac browser ---------------------> Tailscale HTTPS -> shared-server Cognee UI
 ```
 
 The local bridge keeps API keys out of Cursor, OMP, and Hermes configuration
@@ -188,7 +184,7 @@ Codex and Claude Code. Cursor, OMP, and Hermes may create partial sessions when
 they explicitly use Cognee tools with a stable `session_id`, but the MCP
 connection alone is not a lifecycle recorder.
 
-On the server host all five agents use `main_dataset`; the work client uses
+The personal client's agents use `main_dataset`; the work client uses
 `work` for its Codex and Claude lifecycle plugins. A dataset is the durable
 searchable graph; a session is the traceable prompt/tool/answer timeline that
 the lifecycle plugins capture. Choosing a dataset does not disable Sessions.
@@ -199,7 +195,8 @@ setting (observed in cognee-mcp 0.5.4). On the work machine, MCP-only agents
 should pass `work`. A separate work user remains the reliable authorization boundary if an
 agent supplies another dataset name.
 
-One unauthenticated but loopback-only MCP process listens at:
+On each Mac (a single-user workstation), one unauthenticated but loopback-only
+MCP process listens at:
 
 ```text
 http://127.0.0.1:8001/mcp
@@ -213,8 +210,9 @@ loopback URL. Run `mcp-servers-sync --check` to inspect registration and
 The live Integrations page currently emits `COGNEE_BASE_URL` in MCP snippets,
 but `cognee-mcp` reads `COGNEE_SERVICE_URL` (observed in 0.5.4). It also
 cannot recover a self-hosted API key because the frontend key helper returns an
-empty value (observed in Cognee 1.4.0). `cognee-agent-setup` handles both
-self-hosting differences.
+empty value (observed in Cognee 1.4.0). The client's MCP launcher sets
+`COGNEE_SERVICE_URL`, and `cognee-client-enroll` mints the key through the
+authenticated API.
 
 Known upstream limitation, observed in cognee-mcp 0.5.4: in serve mode,
 administrative tools such as `list_data` and dataset deletion still take a local-database code
@@ -243,7 +241,9 @@ advertise a Tailscale Service itself.
 
 Cognee sends generation requests to popemkt's CLIProxyAPI on shared-server
 (`my.stacks.ai-agents.cliProxyApi.user`, a systemd unit run as the same
-account). It holds its own OAuth logins, separate from the Macs' gateways: two
+account). Because other people log in there, that gateway requires a client
+key, generated on first activation into `cliProxyApi.clientKeyFile` (mode 0600)
+and sent by Cognee; the Macs' gateways need none. It holds its own OAuth logins, separate from the Macs' gateways: two
 instances sharing one refresh token would rotate it out from under each other.
 Sign it in once, as popemkt on shared-server:
 

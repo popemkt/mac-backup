@@ -131,13 +131,12 @@ The work Mac publishes `svc:kb-work` at
 `127.0.0.1:9000`. Policy auto-approves its tag, `tag:personal-device`;
 the graph stays on popemkt-work, independently of the shared-server graphs.
 
-The personal host publishes three HTTPS Service identities. Their tagged host is
+The personal host publishes two HTTPS Service identities. Their tagged host is
 automatically approved by policy, but creating each Service identity the first
 time remains a Tailscale control-plane operation.
 
 | Service | Tailnet URL | Loopback target | Purpose |
 |---|---|---|---|
-| `svc:cognee` | `https://cognee.<tailnet-domain>` | `127.0.0.1:8088` | Cognee UI and API gateway |
 | `svc:kb` | `https://kb.<tailnet-domain>` | `127.0.0.1:9000` | Home kb UI |
 | `svc:adhoc` | `https://adhoc.<tailnet-domain>` | `127.0.0.1:9001` | Temporary HTTP apps |
 
@@ -152,7 +151,9 @@ The shared server (`shared-server`, tagged `tag:shared-server`) publishes one
 T3 Code server per person. Each target is derived from that instance's port in
 `hosts/shared-server/default.nix`; both people may reach both. It also
 publishes each person's personal kb (their home store; `my.services` apps, below), each person's bb server, bytetum's Marginalia, and an ad hoc
-endpoint for popemkt's temporary HTTP apps, like the personal host's.
+endpoint for popemkt's temporary HTTP apps, like the personal host's, and the
+tailnet's one Cognee server (popemkt's; [cognee.md](cognee.md)), which keeps
+its tailnet-wide name.
 
 | Service | Tailnet URL | Local target | Purpose |
 |---|---|---|---|
@@ -163,6 +164,7 @@ endpoint for popemkt's temporary HTTP apps, like the personal host's.
 | `svc:kb-capture-popemkt` | `https://kb-capture-popemkt.<tailnet-domain>` | `unix:/run/kb-capture-popemkt/kb.sock` | popemkt's kb capture-only listener for popemkt's phone (`my.stacks.kb.stores.kb.capture`; granted to popemkt's own devices only, [kb-service.md](kb-service.md#pair-a-phone)) |
 | `svc:marginalia-bytetum` | `https://marginalia-bytetum.<tailnet-domain>` | `unix:/run/marginalia-bytetum/marginalia.sock` | bytetum's Marginalia reading library (`my.services.marginalia-bytetum`, `app = "marginalia"`; bytetum's Tailscale login or the bearer token, [marginalia-service.md](marginalia-service.md)) |
 | `svc:adhoc-popemkt` | `https://adhoc-popemkt.<tailnet-domain>` | `127.0.0.1:9001` | popemkt's temporary HTTP apps |
+| `svc:cognee` | `https://cognee.<tailnet-domain>` | `127.0.0.1:8088` | popemkt's Cognee UI and API gateway |
 | `svc:bb-popemkt` | `https://bb-popemkt.<tailnet-domain>` | `127.0.0.1:38886` | popemkt's bb server (`my.services.bb`; its API is unauthenticated) |
 | `svc:bb-bytetum` | `https://bb-bytetum.<tailnet-domain>` | `127.0.0.1:38896` | bytetum's bb server (`my.services.bb-bytetum`, `app = "bb"`; its API is unauthenticated) |
 | `svc:beszel-shared-server` | `https://beszel-shared-server.<tailnet-domain>` | `unix:/run/beszel-hub-proxy/beszel.sock` | the Beszel dashboard (`my.stacks.monitoring.dashboard`; popemkt's own devices and `tag:personal-device` only, [monitoring.md](monitoring.md#dashboard)) |
@@ -235,9 +237,9 @@ The remaining manual control-plane steps are:
 4. Open **Machines**, select the home server (`popemkt-personal`), edit its tags, and assign
    `tag:home-server`.
 5. Rebuild the host. The `tailscale-services` launchd job advertises
-   `svc:cognee`, `svc:kb`, and `svc:adhoc`; policy automatically approves the tagged host.
-6. Confirm `tailscale status --json` reports the tag, `services/cognee`, and
-   `services/kb`, and `services/adhoc`; then test the active HTTPS origins from
+   `svc:kb` and `svc:adhoc`; policy automatically approves the tagged host.
+6. Confirm `tailscale status --json` reports the tag, `services/kb`, and
+   `services/adhoc`; then test the active HTTPS origins from
    another tailnet device.
 
 For a replacement host in the same tailnet, the Service and policy already

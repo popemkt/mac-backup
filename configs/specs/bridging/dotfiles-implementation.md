@@ -139,7 +139,7 @@ they live in their own repos and can't be restored from a version string.
 |---|---|---|
 | CLIProxyAPI daemon | `launchd.user.agents.cli-proxy-api` (macOS), `systemd.services.cli-proxy-api` (NixOS) | `modules/stacks/ai-agents/cli-proxy-api/{darwin,nixos}.nix` |
 | CLIProxyAPI endpoint | loopback-only `127.0.0.1:8317`, the read-only `cliProxyApi.port` | `modules/stacks/ai-agents/default.nix` |
-| CLIProxyAPI local trust boundary | no API key; all processes able to reach loopback are trusted | explicit single-user workstation policy |
+| CLIProxyAPI local trust boundary | macOS: no API key, loopback clients trusted; NixOS: a generated client key in `cliProxyApi.clientKeyFile` (0600), sent by Cognee | a Mac is a single-user workstation; other people log in to shared-server |
 | CLIProxyAPI auth state | mutable `~/.local/share/cli-proxy-api` | secure backup or provider re-login |
 | CLIProxyAPI restart policy | retry unsuccessful exits, throttled to 30 seconds | `KeepAlive.SuccessfulExit = false` |
 | CLIProxyAPI logs | `~/Library/Logs/cli-proxy-api.{out,err}.log` (macOS), the journal (NixOS) | `modules/stacks/ai-agents/cli-proxy-api/{darwin,nixos}.nix` |

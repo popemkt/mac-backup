@@ -3,13 +3,18 @@
   lib,
   home,
   port,
+  # When set, the gateway accepts only requests carrying the key kept in this
+  # file (generated on first activation): a host other people log in to must
+  # not lend them this person's provider logins.
+  clientKeyFile ? null,
 }:
 
 # CLIProxyAPI's config for one person: the intended provider shape, with that
 # person's upstream API keys merged in at activation from their secrets file,
 # so keys never enter the Nix store or Git. Both platform sides
-# (./darwin.nix, ./nixos.nix) run `renderConfig` from the owner's Home Manager
-# activation and start the gateway with `-config <configPath>`.
+# (./darwin.nix, ./nixos.nix) add `homeModule` to the owner's Home Manager,
+# whose activation renders it, and start the gateway with
+# `-config <configPath>`.
 let
   configPath = "${home}/.config/cli-proxy-api/config.yaml";
   stateRoot = "${home}/.local/state/cli-proxy-api";
@@ -33,8 +38,8 @@ let
     };
 
     auth-dir = authDir;
-    # Deliberately trust local clients. The service is loopback-only and this
-    # machine is operated as a single-user workstation.
+    # No client key unless `clientKeyFile` is set: a Mac is a single-user
+    # workstation, so its loopback-only gateway trusts every local client.
     api-keys = [ ];
 
     debug = false;
@@ -186,6 +191,18 @@ let
         "$secret_file" >&2
     fi
 
+    ${lib.optionalString (clientKeyFile != null) ''
+      client_key_file=${lib.escapeShellArg clientKeyFile}
+      ${pkgs.coreutils}/bin/mkdir -p -m 0700 "$(${pkgs.coreutils}/bin/dirname "$client_key_file")"
+      if [[ ! -s "$client_key_file" ]]; then
+        key_tmp="$client_key_file.tmp.$$"
+        (umask 077; ${pkgs.openssl}/bin/openssl rand -hex 32 > "$key_tmp")
+        ${pkgs.coreutils}/bin/mv "$key_tmp" "$client_key_file"
+      fi
+      ${pkgs.coreutils}/bin/chmod 0600 "$client_key_file"
+      CLIENT_KEY="$(<"$client_key_file")" ${pkgs.yq-go}/bin/yq -i \
+        '.["api-keys"] = [strenv(CLIENT_KEY)]' "$config_tmp"
+    ''}
     ${pkgs.coreutils}/bin/mv "$config_tmp" "$config_path"
     ${pkgs.coreutils}/bin/chmod 0600 "$config_path"
   '';
@@ -194,7 +211,16 @@ in
   inherit
     authDir
     configPath
-    renderConfig
     secretFile
     ;
+
+  # The owner's Home Manager side, the same on every platform.
+  homeModule =
+    { lib, ... }:
+    {
+      home.packages = [ pkgs.cli-proxy-api ];
+      home.activation.renderCliProxyApiConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        $DRY_RUN_CMD ${renderConfig}
+      '';
+    };
 }

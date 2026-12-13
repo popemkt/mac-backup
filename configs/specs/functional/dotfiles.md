@@ -88,7 +88,8 @@ in version control and minimises what must be done manually.
 - Remote Cognee credentials are unique per machine, remain mutable state, and
   are never committed. The work host uses a separate account when work data
   requires an authorization boundary.
-- The CLIProxyAPI listener starts automatically on login and restarts on
+- The CLIProxyAPI listener starts automatically (on login on a Mac, at boot on
+  shared-server) and restarts on
   failure.
 
 ## Config Auditing

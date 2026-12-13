@@ -20,19 +20,10 @@ let
   };
 in
 lib.mkIf cfg.enable {
-  home-manager.users.${user} =
-    { lib, ... }:
-    {
-      home.packages = [ pkgs.cli-proxy-api ];
-      home.activation.renderCliProxyApiConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        $DRY_RUN_CMD ${rendered.renderConfig}
-      '';
-    };
+  home-manager.users.${user} = rendered.homeModule;
 
   # CLIProxyAPI exposes OAuth-backed and OpenAI-compatible providers through a
-  # local API. Keep the generic OpenAI/Anthropic base URL variables unset
-  # globally so clients opt in explicitly and continue working when this
-  # service is unavailable.
+  # local API that clients opt in to one by one.
   launchd.user.agents.cli-proxy-api = {
     command = lib.escapeShellArgs [
       "${pkgs.cli-proxy-api}/bin/cli-proxy-api"

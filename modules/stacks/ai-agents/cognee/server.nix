@@ -5,8 +5,12 @@
   ...
 }:
 
-# The central Cognee server on NixOS: API, UI, MCP bridge, embeddings, and
-# a loopback gateway, each a systemd unit run as `cognee.server.user`.
+# The central Cognee server on NixOS: API, UI, embeddings, and a loopback
+# gateway, each a systemd unit run as `cognee.server.user`. No MCP bridge runs
+# here: one would listen on loopback with that person's key, open to every
+# other account on the host, and agents reach Cognee from the Macs instead.
+# GAP [[01M53WTHZ1YAW03WWCCFEV0QY1]]: no system-setup check watches these
+# units; `cognee-status` and `systemctl status 'cognee-*'` are the checks.
 # Generation goes through that person's CLIProxyAPI on this host; embeddings
 # through a private Ollama instance. Databases and credentials are mutable
 # state in that home and must be backed up separately (docs/cognee.md).
@@ -19,13 +23,12 @@ let
   version = config.my.uvPins."cognee".version;
   mcpVersion = config.my.uvPins."cognee-mcp".version;
   apiPort = 8000;
-  inherit (aiCfg.cognee) mcpPort gatewayPort;
+  inherit (aiCfg.cognee) gatewayPort;
   uiPort = 3000;
   ollamaPort = 11435;
 
   stateRoot = "${home}/.local/state/cognee";
   secretFile = "${stateRoot}/secrets.env";
-  integrationKeyFile = "${stateRoot}/agent-api-key";
   dataRoot = "${home}/.local/share/cognee/data";
   systemRoot = "${home}/.local/share/cognee/system";
   modelRoot = "${home}/.local/share/cognee/models";
@@ -36,9 +39,7 @@ let
   uiCache = "${home}/.cognee/ui-cache";
   logRoot = "${stateRoot}/logs";
   python = "${home}/.local/share/uv/tools/cognee/bin/python";
-  mcpExecutable = "${home}/.local/share/uv/tools/cognee/bin/cognee-mcp";
   inherit (aiCfg.cognee) publicUrl;
-  mcpUrl = "http://127.0.0.1:${toString mcpPort}/mcp";
   gatewayOrigin = "http://127.0.0.1:${toString gatewayPort}";
 
   # Prebuilt manylinux wheels (ladybug, lancedb, tokenizers) and the UI's
@@ -83,7 +84,6 @@ let
     # /health/detailed LLM probe use gpt-5.6-luna (openai/codex) instead.
     LLM_MODEL=openai/gpt-5.6-luna
     LLM_ENDPOINT=http://127.0.0.1:${toString aiCfg.cliProxyApi.port}/v1
-    LLM_API_KEY=local
     STRUCTURED_OUTPUT_FRAMEWORK=instructor
     LLM_INSTRUCTOR_MODE=json_mode
 
@@ -175,6 +175,9 @@ let
     # shellcheck disable=SC1090
     source "${secretFile}"
     set +a
+    # CLIProxyAPI on this host requires its client key (../cli-proxy-api/nixos.nix).
+    LLM_API_KEY="$(<"${aiCfg.cliProxyApi.clientKeyFile}")"
+    export LLM_API_KEY
 
     cd "${systemRoot}"
     exec "${python}" -m uvicorn cognee.api.client:app \
@@ -182,35 +185,6 @@ let
       --port ${toString apiPort} \
       --proxy-headers \
       --forwarded-allow-ips=127.0.0.1
-  '';
-
-  mcpLauncher = pkgs.writeShellScript "cognee-mcp" ''
-    set -euo pipefail
-
-    if [[ ! -x "${mcpExecutable}" ]]; then
-      printf 'error: Cognee MCP %s is not installed yet; run rebuild\n' \
-        '${mcpVersion}' >&2
-      exit 75
-    fi
-    if [[ ! -s "${integrationKeyFile}" ]]; then
-      printf 'error: Cognee agent API key is missing; run cognee-agent-setup\n' >&2
-      exit 75
-    fi
-
-    export HOME="${home}"
-    export COGNEE_LOGS_DIR="${logRoot}"
-    export COGNEE_LOG_FILE=true
-    export TELEMETRY_DISABLED=1
-    export LD_LIBRARY_PATH="${nativeLibraryPath}"
-    export COGNEE_SERVICE_URL="${publicUrl}"
-    COGNEE_API_KEY="$(<"${integrationKeyFile}")"
-    export COGNEE_API_KEY
-
-    exec "${mcpExecutable}" \
-      --transport http \
-      --host 127.0.0.1 \
-      --port ${toString mcpPort} \
-      --path /mcp
   '';
 
   uiLauncher = pkgs.writeShellScript "cognee-ui" ''
@@ -349,104 +323,6 @@ let
       http://127.0.0.1:${toString gatewayPort}/health/detailed
   '';
 
-  agentStatus = pkgs.writeShellScriptBin "cognee-agent-status" ''
-    set -euo pipefail
-
-    if [[ ! -s "${integrationKeyFile}" ]]; then
-      printf 'Agent API key: missing (run cognee-agent-setup)\n' >&2
-      exit 1
-    fi
-
-    key="$(<"${integrationKeyFile}")"
-    ${pkgs.curl}/bin/curl -fsS --max-time 20 \
-      -H "X-Api-Key: $key" \
-      "http://127.0.0.1:${toString apiPort}/api/v1/users/me" >/dev/null
-    unset key
-    printf 'Agent API key: valid\n'
-
-    if ${pkgs.systemd}/bin/systemctl is-active --quiet cognee-mcp.service; then
-      printf 'Local MCP bridge: running\n'
-    else
-      printf 'Local MCP bridge: not ready; run cognee-agent-setup\n' >&2
-      exit 1
-    fi
-  '';
-
-  # Provisions the server's own agent key, which its MCP bridge uses. Agents
-  # elsewhere enroll as clients (cognee-client-enroll on their host).
-  agentSetup = pkgs.writeShellScriptBin "cognee-agent-setup" ''
-    set -euo pipefail
-    umask 077
-
-    local_api="http://127.0.0.1:${toString apiPort}"
-    key=""
-
-    if ! ${pkgs.curl}/bin/curl -fsS --max-time 15 \
-      "$local_api/health" >/dev/null
-    then
-      printf 'error: Cognee API is not ready; run cognee-status first\n' >&2
-      exit 1
-    fi
-
-    if [[ -s "${integrationKeyFile}" ]]; then
-      key="$(<"${integrationKeyFile}")"
-      if ! ${pkgs.curl}/bin/curl -fsS --max-time 15 \
-        -H "X-Api-Key: $key" \
-        "$local_api/api/v1/users/me" >/dev/null
-      then
-        key=""
-      fi
-    fi
-
-    if [[ -z "$key" ]]; then
-      if [[ ! -r "${secretFile}" ]]; then
-        printf 'error: Cognee credentials do not exist yet; run rebuild\n' >&2
-        exit 1
-      fi
-
-      set -a
-      # shellcheck disable=SC1091
-      source "${secretFile}"
-      set +a
-
-      login_response="$(${pkgs.jq}/bin/jq -rn \
-        --arg username 'cognee@example.com' \
-        --arg password "$DEFAULT_USER_PASSWORD" \
-        '"grant_type=password&username=\($username|@uri)&password=\($password|@uri)&scope="' \
-        | ${pkgs.curl}/bin/curl -fsS --max-time 30 \
-          -H 'Content-Type: application/x-www-form-urlencoded' \
-          --data-binary @- \
-          "$local_api/api/v1/auth/login")"
-      unset \
-        DEFAULT_USER_PASSWORD \
-        FASTAPI_USERS_JWT_SECRET \
-        FASTAPI_USERS_VERIFICATION_TOKEN_SECRET \
-        FASTAPI_USERS_RESET_PASSWORD_TOKEN_SECRET
-      token="$(${pkgs.jq}/bin/jq -er '.access_token' <<<"$login_response")"
-
-      key_response="$(${pkgs.jq}/bin/jq -n \
-        --arg name 'agent-integrations' '{name: $name}' \
-        | ${pkgs.curl}/bin/curl -fsS --max-time 30 \
-          -H 'Content-Type: application/json' \
-          -H "Authorization: Bearer $token" \
-          --data-binary @- \
-          "$local_api/api/v1/auth/api-keys")"
-      key="$(${pkgs.jq}/bin/jq -er '.key' <<<"$key_response")"
-
-      key_tmp="$(${pkgs.coreutils}/bin/mktemp "${integrationKeyFile}.tmp.XXXXXX")"
-      trap '${pkgs.coreutils}/bin/rm -f "$key_tmp"' EXIT
-      printf '%s\n' "$key" > "$key_tmp"
-      ${pkgs.coreutils}/bin/chmod 0600 "$key_tmp"
-      ${pkgs.coreutils}/bin/mv "$key_tmp" "${integrationKeyFile}"
-      trap - EXIT
-    fi
-    ${pkgs.coreutils}/bin/chmod 0600 "${integrationKeyFile}"
-
-    # Everyone who applies this host is in passwordless wheel (hosts/shared-server).
-    sudo ${pkgs.systemd}/bin/systemctl restart cognee-mcp.service
-
-    printf 'Cognee agent key ready; MCP bridge restarted on %s\n' '${mcpUrl}'
-  '';
 in
 lib.mkIf (aiCfg.enable && cfg.enable) {
   # Pins are contributed for drift and update checks. The server contributes
@@ -481,8 +357,6 @@ lib.mkIf (aiCfg.enable && cfg.enable) {
     { lib, ... }:
     {
       home.packages = [
-        agentSetup
-        agentStatus
         credentials
         status
       ];
@@ -579,11 +453,6 @@ lib.mkIf (aiCfg.enable && cfg.enable) {
       cognee-ui = mkUnit "Cognee UI on 127.0.0.1:${toString uiPort}" {
         environment.LD_LIBRARY_PATH = nativeLibraryPath;
         serviceConfig.ExecStart = "${uiLauncher}";
-      };
-
-      cognee-mcp = mkUnit "Cognee MCP bridge on ${mcpUrl}" {
-        after = [ "cognee-api.service" ];
-        serviceConfig.ExecStart = "${mcpLauncher}";
       };
 
       cognee-gateway = mkUnit "Cognee gateway on ${gatewayOrigin}, published as svc:cognee" {
