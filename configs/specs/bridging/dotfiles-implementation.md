@@ -29,7 +29,7 @@ Operator procedure lives in `../../README.md`.
 | macOS-only shell helpers (`rebuild` is shared, in `modules/common/home-manager/shell.nix`) | home-manager | `modules/darwin/home-manager/default.nix` |
 | External workspace + data symlinks | nix-darwin + home-manager | `modules/darwin/system/external-workspace.nix` |
 | Private app exposure | Tailscale Services + nix-darwin | `modules/stacks/vpn/services-reconcile.nix` + `hosts/<hostname>/default.nix` |
-| Central Cognee server/client split | nix-darwin + uv + Tailscale | `modules/stacks/ai-agents/cognee/server.nix`, `cognee/client.nix`, host declarations |
+| Central Cognee server/client split | NixOS systemd + nix-darwin + uv + Tailscale | `modules/stacks/ai-agents/cognee/server.nix`, `cognee/client.nix`, host declarations |
 | GUI app configs | Mackup → iCloud | `modules/darwin/home-manager/mackup.nix` → `home.file.".mackup.cfg"` |
 | Raw configs (specs, Archon) | git-tracked files | `configs/` |
 | Flake inputs + entry point | Nix flake | `flake.nix` |
@@ -67,7 +67,7 @@ requiring root since nix-darwin ≥ 2025. See `dotfiles-system.md`.
 | Git TUI | `lazygit` | `modules/common/home-manager/packages.nix` |
 | Config sync | `mackup` | `modules/darwin/home-manager/mackup.nix` |
 | Rust toolchain | `rustc`, `cargo` | `modules/common/home-manager/packages.nix` |
-| OAuth API proxy | `cli-proxy-api` | `pkgs/cli-proxy-api`, `modules/stacks/ai-agents/cli-proxy-api.nix` |
+| OAuth API proxy | `cli-proxy-api` | `pkgs/cli-proxy-api`, `modules/stacks/ai-agents/cli-proxy-api/` |
 | Cursor terminal agent | `cursor-cli` pinned official archive | `pkgs/cursor-cli`, `modules/common/home-manager/packages.nix` |
 | Token-optimized shell output | `rtk` via Homebrew + current Claude hook | `modules/stacks/ai-agents/rtk.nix` |
 | External setup operator | `system-setup` hermetic Python 3.13 environment | `pkgs/system-setup`, `tools/system-setup/` |
@@ -137,18 +137,18 @@ they live in their own repos and can't be restored from a version string.
 
 | Functional need | Implementation | File |
 |---|---|---|
-| CLIProxyAPI daemon | `launchd.user.agents.cli-proxy-api` | `modules/stacks/ai-agents/cli-proxy-api.nix` |
-| CLIProxyAPI endpoint | loopback-only `127.0.0.1:8317` | `modules/stacks/ai-agents/cli-proxy-api.nix` |
+| CLIProxyAPI daemon | `launchd.user.agents.cli-proxy-api` (macOS), `systemd.services.cli-proxy-api` (NixOS) | `modules/stacks/ai-agents/cli-proxy-api/{darwin,nixos}.nix` |
+| CLIProxyAPI endpoint | loopback-only `127.0.0.1:8317`, the read-only `cliProxyApi.port` | `modules/stacks/ai-agents/default.nix` |
 | CLIProxyAPI local trust boundary | no API key; all processes able to reach loopback are trusted | explicit single-user workstation policy |
 | CLIProxyAPI auth state | mutable `~/.local/share/cli-proxy-api` | secure backup or provider re-login |
 | CLIProxyAPI restart policy | retry unsuccessful exits, throttled to 30 seconds | `KeepAlive.SuccessfulExit = false` |
-| CLIProxyAPI logs | `~/Library/Logs/cli-proxy-api.{out,err}.log` | `modules/stacks/ai-agents/cli-proxy-api.nix` |
+| CLIProxyAPI logs | `~/Library/Logs/cli-proxy-api.{out,err}.log` (macOS), the journal (NixOS) | `modules/stacks/ai-agents/cli-proxy-api/{darwin,nixos}.nix` |
 | `claudex` command | Zsh function with process-scoped Sol and CLIProxyAPI environment | `modules/darwin/home-manager/default.nix` |
 | Setup manifest | generated `/etc/system-setup/integrations.json`; Pydantic-validated at runtime | `modules/darwin/system/system-setup/default.nix` |
 | Tailscale Service reconciliation | root launchd daemon after Tailscale is online | `modules/stacks/vpn/services-reconcile.nix` |
 | Tailscale Service declarations | typed `my.stacks.vpn.services` host inventory | `modules/stacks/vpn/default.nix`, `hosts/<hostname>/default.nix` |
 | Native app placement | typed `my.services.<app>` (owner, loopback port or `/run/<dir>` Unix socket, and a Nix `package` run by store path or an `updatedBy` installer that restarts it through `restart-apps-updated-by`); a systemd unit `app-<app>`, plus `app-<app>-<name>` per companion process, run as the owner on NixOS; macOS refuses it by assertion (`#gap`) | `modules/options/services.nix`, `modules/nixos/system/services.nix`, `modules/darwin/system/services.nix` |
-| Cognee server | API/UI/databases/models and loopback gateway on `popemkt-personal` | `modules/stacks/ai-agents/cognee/server.nix` |
+| Cognee server | API/UI/databases/models and loopback gateway on `shared-server`, as popemkt | `modules/stacks/ai-agents/cognee/server.nix` |
 | Cognee remote client | pinned loopback MCP bridge plus agent enrollment/configuration | `modules/stacks/ai-agents/cognee/client.nix` |
 | Tailnet service domain | typed VPN binding consumed by service hosts and clients | `modules/stacks/vpn/default.nix`, `flake.nix` |
 | Cognee work isolation | per-machine key, `work` lifecycle dataset, separate user when authorization isolation is required | `hosts/popemkt-work/default.nix`, `docs/cognee.md` |
@@ -244,4 +244,4 @@ Hook location: `.githooks/pre-commit`. Activated via `git config core.hooksPath 
 | `~/.local/bin` scripts | `hermes`, `iii`, `plannotator` depend on `/stuff` workspace | not in repo |
 | Full gitconfig | `nbstripout`, `agor safe.directory` not in `git.nix` | `modules/common/home-manager/git.nix` |
 | Login item restore | no programmatic API on macOS 13+ | manual |
-| Full Xcode | CLT-only; SDKROOT workaround active | `modules/stacks/ai-agents/cognee/server.nix`, `modules/darwin/home-manager/default.nix` |
+| Full Xcode | CLT-only; SDKROOT workaround active | `modules/stacks/ai-agents/install-uv-tool.nix`, `modules/darwin/home-manager/default.nix` |

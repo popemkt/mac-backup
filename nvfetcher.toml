@@ -4,6 +4,14 @@ src.from_pattern = "^v(.+)$"
 src.to_pattern = "\\1"
 fetch.url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v$ver/CLIProxyAPI_$ver_darwin_aarch64.tar.gz"
 
+# The same release for x86_64 Linux hosts (shared-server runs Cognee's
+# gateway); pkgs/cli-proxy-api picks the source by platform.
+[cli-proxy-api-linux]
+src.github = "router-for-me/CLIProxyAPI"
+src.from_pattern = "^v(.+)$"
+src.to_pattern = "\\1"
+fetch.url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v$ver/CLIProxyAPI_$ver_linux_amd64.tar.gz"
+
 [cursor-cli]
 src.webpage = "https://cursor.com/install"
 src.regex = 'downloads\.cursor\.com/lab/([0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9a-f]+)/\$\{OS\}'

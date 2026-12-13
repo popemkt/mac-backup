@@ -29,8 +29,8 @@ the person who enrolled it. Tags are owned by `autogroup:admin` (the policy's
 
 | Tag | Machines | What it is for |
 |---|---|---|
-| `tag:shared-server` | `shared-server` | hosts its Services and the MCP edge's Funnel; popemkt's bb reaches `svc:kb-work` |
-| `tag:home-server` | `popemkt-personal` | hosts `svc:kb`, `svc:adhoc`, `svc:cognee`; Tailscale SSH to `shared-server` as `popemkt` |
+| `tag:shared-server` | `shared-server` | hosts its Services (`svc:cognee` among them) and the MCP edge's Funnel; popemkt's bb reaches `svc:kb-work` |
+| `tag:home-server` | `popemkt-personal` | hosts `svc:kb`, `svc:adhoc`; Tailscale SSH to `shared-server` as `popemkt` |
 | `tag:personal-device` | `popemkt-personal`, `popemkt-work` (popemkt's own Macs) | Tailscale SSH to `shared-server` as `popemkt`; hosts `svc:kb-work`; views the Beszel dashboard as popemkt ([monitoring.md](monitoring.md#dashboard)) |
 | `tag:orca-host` | none once retagged | retired: the Macs' former tag (Orca Mobile, no longer used). It keeps `tag:personal-device`'s rights until both Macs are retagged, then goes |
 

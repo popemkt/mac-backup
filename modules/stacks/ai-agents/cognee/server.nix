@@ -5,12 +5,17 @@
   ...
 }:
 
+# The central Cognee server on NixOS: API, UI, MCP bridge, embeddings, and
+# a loopback gateway, each a systemd unit run as `cognee.server.user`.
+# Generation goes through that person's CLIProxyAPI on this host; embeddings
+# through a private Ollama instance. Databases and credentials are mutable
+# state in that home and must be backed up separately (docs/cognee.md).
 let
   aiCfg = config.my.stacks.ai-agents;
   cfg = aiCfg.cognee.server;
-  inherit (config.my) username;
+  inherit (cfg) user;
 
-  home = config.users.users.${username}.home;
+  inherit (config.users.users.${user}) home;
   version = config.my.uvPins."cognee".version;
   mcpVersion = config.my.uvPins."cognee-mcp".version;
   apiPort = 8000;
@@ -29,12 +34,20 @@ let
   # so routine cache cleanup cannot make the embedding service unavailable.
   ollamaHome = "${stateRoot}/ollama-home";
   uiCache = "${home}/.cognee/ui-cache";
-  pluginStateRoot = "${home}/.cognee-plugin";
-  logRoot = "${home}/Library/Logs/cognee";
+  logRoot = "${stateRoot}/logs";
   python = "${home}/.local/share/uv/tools/cognee/bin/python";
   mcpExecutable = "${home}/.local/share/uv/tools/cognee/bin/cognee-mcp";
-  publicUrl = "https://cognee.${config.my.stacks.vpn.tailnetDomain}";
+  inherit (aiCfg.cognee) publicUrl;
   mcpUrl = "http://127.0.0.1:${toString mcpPort}/mcp";
+  gatewayOrigin = "http://127.0.0.1:${toString gatewayPort}";
+
+  # Prebuilt manylinux wheels (ladybug, lancedb, tokenizers) and the UI's
+  # native Next.js add-ons expect the C++ runtime and zlib a conventional
+  # distribution ships; nixpkgs' Python and Node do not provide them.
+  nativeLibraryPath = lib.makeLibraryPath [
+    pkgs.stdenv.cc.cc.lib
+    pkgs.zlib
+  ];
 
   # Declarative uv tool installs owned by the Cognee service boundary.
   #
@@ -56,6 +69,7 @@ let
     COGNEE_LOG_FILE=true
     TELEMETRY_DISABLED=1
     TOKENIZERS_PARALLELISM=false
+    LD_LIBRARY_PATH=${nativeLibraryPath}
 
     DB_PROVIDER=sqlite
     DB_NAME=cognee_db
@@ -187,6 +201,7 @@ let
     export COGNEE_LOGS_DIR="${logRoot}"
     export COGNEE_LOG_FILE=true
     export TELEMETRY_DISABLED=1
+    export LD_LIBRARY_PATH="${nativeLibraryPath}"
     export COGNEE_SERVICE_URL="${publicUrl}"
     COGNEE_API_KEY="$(<"${integrationKeyFile}")"
     export COGNEE_API_KEY
@@ -213,7 +228,13 @@ let
     source ${environmentFile}
     set +a
 
-    export PATH="${pkgs.nodejs}/bin:/usr/bin:/bin"
+    export PATH="${
+      lib.makeBinPath [
+        pkgs.nodejs
+        pkgs.bash
+        pkgs.coreutils
+      ]
+    }"
     export npm_config_cache="${cacheRoot}/npm"
     export NEXT_PUBLIC_IS_CLOUD_ENVIRONMENT=false
     export NEXT_PUBLIC_LOCAL_API_URL="${publicUrl}"
@@ -280,45 +301,27 @@ let
     exec ${pkgs.caddy}/bin/caddy run --config ${caddyFile} --adapter caddyfile
   '';
 
-  ollamaLauncher = pkgs.writeShellScript "cognee-ollama" ''
-    set -euo pipefail
-
-    ollama=/opt/homebrew/bin/ollama
-    if [[ ! -x "$ollama" ]]; then
-      printf 'error: Ollama is not installed at %s\n' "$ollama" >&2
-      exit 75
-    fi
-
+  ollamaEnv = ''
     export HOME="${ollamaHome}"
     export OLLAMA_MODELS="${modelRoot}"
     export OLLAMA_HOST="127.0.0.1:${toString ollamaPort}"
+  '';
+
+  ollamaLauncher = pkgs.writeShellScript "cognee-ollama" ''
+    set -euo pipefail
+    ${ollamaEnv}
     export OLLAMA_FLASH_ATTENTION=1
     export OLLAMA_KV_CACHE_TYPE=q8_0
 
-    exec "$ollama" serve
+    exec ${lib.getExe pkgs.ollama} serve
   '';
 
   embeddingModelLauncher = pkgs.writeShellScript "cognee-embedding-model" ''
     set -euo pipefail
+    ${ollamaEnv}
 
-    ollama=/opt/homebrew/bin/ollama
-    if [[ ! -x "$ollama" ]]; then
-      printf 'error: Ollama is not installed at %s\n' "$ollama" >&2
-      exit 75
-    fi
-
-    export HOME="${ollamaHome}"
-    export OLLAMA_HOST="http://127.0.0.1:${toString ollamaPort}"
-
-    if ! ${pkgs.curl}/bin/curl -fsS \
-      http://127.0.0.1:${toString ollamaPort}/api/tags >/dev/null
-    then
-      printf 'error: Cognee Ollama is not ready\n' >&2
-      exit 75
-    fi
-
-    if ! "$ollama" show nomic-embed-text:latest >/dev/null 2>&1; then
-      exec "$ollama" pull nomic-embed-text:latest
+    if ! ${lib.getExe pkgs.ollama} show nomic-embed-text:latest >/dev/null 2>&1; then
+      exec ${lib.getExe pkgs.ollama} pull nomic-embed-text:latest
     fi
   '';
 
@@ -361,10 +364,7 @@ let
     unset key
     printf 'Agent API key: valid\n'
 
-    if /bin/launchctl print \
-      "gui/$(${pkgs.coreutils}/bin/id -u)/org.nixos.cognee-mcp" \
-      2>/dev/null | ${pkgs.gnugrep}/bin/grep -q 'state = running'
-    then
+    if ${pkgs.systemd}/bin/systemctl is-active --quiet cognee-mcp.service; then
       printf 'Local MCP bridge: running\n'
     else
       printf 'Local MCP bridge: not ready; run cognee-agent-setup\n' >&2
@@ -372,12 +372,13 @@ let
     fi
   '';
 
+  # Provisions the server's own agent key, which its MCP bridge uses. Agents
+  # elsewhere enroll as clients (cognee-client-enroll on their host).
   agentSetup = pkgs.writeShellScriptBin "cognee-agent-setup" ''
     set -euo pipefail
     umask 077
 
     local_api="http://127.0.0.1:${toString apiPort}"
-    mcp_url="${mcpUrl}"
     key=""
 
     if ! ${pkgs.curl}/bin/curl -fsS --max-time 15 \
@@ -441,79 +442,34 @@ let
     fi
     ${pkgs.coreutils}/bin/chmod 0600 "${integrationKeyFile}"
 
-    ${pkgs.coreutils}/bin/install -d -m 0700 "${pluginStateRoot}"
+    # Everyone who applies this host is in passwordless wheel (hosts/shared-server).
+    sudo ${pkgs.systemd}/bin/systemctl restart cognee-mcp.service
 
-    # Pin both lifecycle plugins to the self-hosted service even when their
-    # parent GUI process predates launchctl's Cognee environment. Without an
-    # explicit base_url, the upstream plugin falls back to localhost:8011 and
-    # can replace the shared cached key with one for that private local server.
-    for plugin_name in claude-code codex; do
-      plugin_config="${pluginStateRoot}/$plugin_name/config.json"
-      ${pkgs.coreutils}/bin/install -d -m 0700 \
-        "$(${pkgs.coreutils}/bin/dirname "$plugin_config")"
-      plugin_config_tmp="$(${pkgs.coreutils}/bin/mktemp \
-        "$plugin_config.tmp.XXXXXX")"
-      trap '${pkgs.coreutils}/bin/rm -f "$plugin_config_tmp"' EXIT
-      if [[ -s "$plugin_config" ]]; then
-        ${pkgs.jq}/bin/jq \
-          --arg base_url "${publicUrl}" \
-          --arg dataset 'main_dataset' \
-          '.base_url = $base_url | .dataset = $dataset' \
-          "$plugin_config" > "$plugin_config_tmp"
-      else
-        ${pkgs.jq}/bin/jq -n \
-          --arg base_url "${publicUrl}" \
-          --arg dataset 'main_dataset' \
-          '{base_url: $base_url, dataset: $dataset}' \
-          > "$plugin_config_tmp"
-      fi
-      ${pkgs.coreutils}/bin/chmod 0600 "$plugin_config_tmp"
-      ${pkgs.coreutils}/bin/mv "$plugin_config_tmp" "$plugin_config"
-      trap - EXIT
-    done
-
-    plugin_key_tmp="$(${pkgs.coreutils}/bin/mktemp \
-      "${pluginStateRoot}/api_key.json.tmp.XXXXXX")"
-    trap '${pkgs.coreutils}/bin/rm -f "$plugin_key_tmp"' EXIT
-    printf '%s' "$key" | ${pkgs.jq}/bin/jq -Rs \
-      --arg base_url "${publicUrl}" \
-      --arg updated_at "$(${pkgs.coreutils}/bin/date -u +%Y-%m-%dT%H:%M:%SZ)" \
-      '{base_url: $base_url, api_key: ., updated_at: $updated_at}' \
-      > "$plugin_key_tmp"
-    ${pkgs.coreutils}/bin/chmod 0600 "$plugin_key_tmp"
-    ${pkgs.coreutils}/bin/mv "$plugin_key_tmp" \
-      "${pluginStateRoot}/api_key.json"
-    trap - EXIT
-
-    /bin/launchctl kickstart -k \
-      "gui/$(${pkgs.coreutils}/bin/id -u)/org.nixos.cognee-mcp" \
-      >/dev/null 2>&1 || true
-
-    # Plugin membership is a tracked channel (my.pkgs.{claude,codex}Plugins),
-    # installed by modules/common/home-manager/agent-plugins/ on every
-    # rebuild. Setup only writes the credentials those plugins read.
-
-    printf 'Cognee agent integrations configured. Restart active agent sessions.\n'
-    printf 'Shared MCP endpoint: %s\n' "$mcp_url"
-    printf 'Shared dataset: main_dataset\n'
+    printf 'Cognee agent key ready; MCP bridge restarted on %s\n' '${mcpUrl}'
   '';
 in
 lib.mkIf (aiCfg.enable && cfg.enable) {
-  # Pins are contributed for drift and update checks; the install stays
-  # below because it needs this role's build environment.
-  my.pkgs = {
-    inherit uvTools;
-    mcpServers.cognee.url = mcpUrl;
-  };
+  # Pins are contributed for drift and update checks. The server contributes
+  # no MCP server or agent plugin: those channels reach every person on the
+  # host, and both would act with this user's key.
+  my.pkgs = { inherit uvTools; };
 
   assertions = [
     {
-      assertion = aiCfg.ollama;
-      message = "The Cognee service requires my.stacks.ai-agents.ollama = true.";
+      assertion = builtins.elem user config.my.people;
+      message = "my.stacks.ai-agents.cognee.server.user is ${user}, who is not one of this host's my.people.";
+    }
+    {
+      assertion = aiCfg.cliProxyApi.user == user;
+      message = "The Cognee server generates through CLIProxyAPI: set my.stacks.ai-agents.cliProxyApi.user = \"${user}\" on this host.";
     }
     {
       assertion = config.my.stacks.vpn.enable;
       message = "The Cognee server requires my.stacks.vpn.enable = true.";
+    }
+    {
+      assertion = (config.my.stacks.vpn.services.cognee.target or null) == gatewayOrigin;
+      message = "The Cognee server is published as svc:cognee: set my.stacks.vpn.services.cognee.target = \"${gatewayOrigin}\".";
     }
     {
       assertion = builtins.match "https://[^/]+.*" publicUrl != null;
@@ -521,7 +477,7 @@ lib.mkIf (aiCfg.enable && cfg.enable) {
     }
   ];
 
-  home-manager.users.${username} =
+  home-manager.users.${user} =
     { lib, ... }:
     {
       home.packages = [
@@ -530,11 +486,6 @@ lib.mkIf (aiCfg.enable && cfg.enable) {
         credentials
         status
       ];
-
-      home.sessionVariables = {
-        COGNEE_BASE_URL = publicUrl;
-        COGNEE_PLUGIN_DATASET = "main_dataset";
-      };
 
       home.activation.ensureCogneeState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         $DRY_RUN_CMD ${ensureState}
@@ -557,81 +508,86 @@ lib.mkIf (aiCfg.enable && cfg.enable) {
       );
     };
 
-  launchd.user.envVariables = {
-    COGNEE_BASE_URL = publicUrl;
-    COGNEE_PLUGIN_DATASET = "main_dataset";
-  };
+  systemd.services =
+    let
+      # One unit per Cognee process, each run as the server's user after its
+      # Home Manager activation has installed Cognee and generated secrets. A
+      # launcher exits 75 while what it runs is not installed yet; the restart
+      # policy retries it. mkMerge concatenates the lists a unit adds.
+      mkUnit =
+        description: extra:
+        lib.mkMerge [
+          {
+            inherit description;
+            wantedBy = [ "multi-user.target" ];
+            wants = [ "network-online.target" ];
+            after = [
+              "network-online.target"
+              "home-manager-${user}.service"
+            ];
+            environment.HOME = home;
+            serviceConfig = {
+              User = user;
+              WorkingDirectory = lib.mkDefault home;
+              Restart = lib.mkDefault "always";
+              RestartSec = 30;
+            };
+          }
+          extra
+        ];
+    in
+    {
+      cognee-ollama = mkUnit "Cognee's Ollama embedding runtime on 127.0.0.1:${toString ollamaPort}" {
+        serviceConfig.ExecStart = "${ollamaLauncher}";
+      };
 
-  launchd.user.agents = {
-    cognee-api.command = "${apiLauncher}";
-    cognee-api.serviceConfig = {
-      RunAtLoad = true;
-      KeepAlive = true;
-      ThrottleInterval = 30;
-      WorkingDirectory = systemRoot;
-      StandardOutPath = "${logRoot}/api.out.log";
-      StandardErrorPath = "${logRoot}/api.err.log";
-      EnvironmentVariables.HOME = home;
-      # Cognee 1.4 can retain database descriptors across recall requests.
-      # The launchd default of 256 turns that leak into HTTP 409/500
-      # responses after a few days.
-      SoftResourceLimits.NumberOfFiles = 65536;
-      HardResourceLimits.NumberOfFiles = 65536;
-    };
+      cognee-embedding-model = mkUnit "Pull Cognee's embedding model into its Ollama" {
+        after = [ "cognee-ollama.service" ];
+        requires = [ "cognee-ollama.service" ];
+        # Ollama answers once it is listening; the pull waits for that.
+        preStart = ''
+          until ${pkgs.curl}/bin/curl -fsS http://127.0.0.1:${toString ollamaPort}/api/tags >/dev/null; do
+            sleep 2
+          done
+        '';
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = "${embeddingModelLauncher}";
+          Restart = "on-failure";
+        };
+      };
 
-    cognee-ui.command = "${uiLauncher}";
-    cognee-ui.serviceConfig = {
-      RunAtLoad = true;
-      KeepAlive = true;
-      ThrottleInterval = 30;
-      WorkingDirectory = home;
-      StandardOutPath = "${logRoot}/ui.out.log";
-      StandardErrorPath = "${logRoot}/ui.err.log";
-      EnvironmentVariables.HOME = home;
-    };
+      cognee-api = mkUnit "Cognee API on 127.0.0.1:${toString apiPort}" {
+        after = [
+          "cognee-embedding-model.service"
+          "cli-proxy-api.service"
+        ];
+        wants = [
+          "cognee-embedding-model.service"
+          "cli-proxy-api.service"
+        ];
+        serviceConfig = {
+          ExecStart = "${apiLauncher}";
+          WorkingDirectory = systemRoot;
+          # Cognee 1.4 can retain database descriptors across recall requests;
+          # a low limit turns that leak into HTTP 409/500 responses after days.
+          LimitNOFILE = 65536;
+        };
+      };
 
-    cognee-mcp.command = "${mcpLauncher}";
-    cognee-mcp.serviceConfig = {
-      RunAtLoad = true;
-      KeepAlive = true;
-      ThrottleInterval = 30;
-      WorkingDirectory = home;
-      StandardOutPath = "${logRoot}/mcp.out.log";
-      StandardErrorPath = "${logRoot}/mcp.err.log";
-      EnvironmentVariables.HOME = home;
-    };
+      cognee-ui = mkUnit "Cognee UI on 127.0.0.1:${toString uiPort}" {
+        environment.LD_LIBRARY_PATH = nativeLibraryPath;
+        serviceConfig.ExecStart = "${uiLauncher}";
+      };
 
-    cognee-gateway.command = "${gatewayLauncher}";
-    cognee-gateway.serviceConfig = {
-      RunAtLoad = true;
-      KeepAlive = true;
-      ThrottleInterval = 30;
-      WorkingDirectory = home;
-      StandardOutPath = "${logRoot}/gateway.out.log";
-      StandardErrorPath = "${logRoot}/gateway.err.log";
-      EnvironmentVariables.HOME = home;
-    };
+      cognee-mcp = mkUnit "Cognee MCP bridge on ${mcpUrl}" {
+        after = [ "cognee-api.service" ];
+        serviceConfig.ExecStart = "${mcpLauncher}";
+      };
 
-    cognee-ollama.command = "${ollamaLauncher}";
-    cognee-ollama.serviceConfig = {
-      RunAtLoad = true;
-      KeepAlive = true;
-      ThrottleInterval = 30;
-      WorkingDirectory = home;
-      StandardOutPath = "${logRoot}/ollama.out.log";
-      StandardErrorPath = "${logRoot}/ollama.err.log";
-      EnvironmentVariables.HOME = home;
+      cognee-gateway = mkUnit "Cognee gateway on ${gatewayOrigin}, published as svc:cognee" {
+        serviceConfig.ExecStart = "${gatewayLauncher}";
+      };
     };
-
-    cognee-embedding-model.command = "${embeddingModelLauncher}";
-    cognee-embedding-model.serviceConfig = {
-      RunAtLoad = true;
-      KeepAlive.SuccessfulExit = false;
-      ThrottleInterval = 30;
-      WorkingDirectory = home;
-      StandardOutPath = "${logRoot}/embedding-model.out.log";
-      StandardErrorPath = "${logRoot}/embedding-model.err.log";
-      EnvironmentVariables.HOME = home;
-    };
-  };
 }

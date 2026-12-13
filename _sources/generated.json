@@ -65,6 +65,21 @@
         },
         "version": "8.1.19"
     },
+    "cli-proxy-api-linux": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "cli-proxy-api-linux",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-Kb+fjngiDGJ+O7BOepze0A2qAobny91vtZCrvR0B67I=",
+            "type": "url",
+            "url": "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.23/CLIProxyAPI_8.1.23_linux_amd64.tar.gz"
+        },
+        "version": "8.1.23"
+    },
     "cursor-cli": {
         "cargoLock": null,
         "date": null,

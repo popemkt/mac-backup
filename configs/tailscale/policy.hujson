@@ -154,7 +154,7 @@
     "services": {
       "svc:kb": ["tag:home-server"],
       "svc:adhoc": ["tag:home-server"],
-      "svc:cognee": ["tag:home-server"],
+      "svc:cognee": ["tag:shared-server"],
       "svc:t3-popemkt": ["tag:shared-server"],
       "svc:t3-bytetum": ["tag:shared-server"],
       "svc:kb-popemkt": ["tag:shared-server"],

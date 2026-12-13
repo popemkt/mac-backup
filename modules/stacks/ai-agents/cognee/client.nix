@@ -13,7 +13,7 @@ let
   home = config.users.users.${username}.home;
   mcpVersion = config.my.uvPins."cognee-mcp".version;
   inherit (aiCfg.cognee) mcpPort;
-  serviceUrl = "https://cognee.${config.my.stacks.vpn.tailnetDomain}";
+  serviceUrl = aiCfg.cognee.publicUrl;
   inherit (cfg) dataset;
 
   # Declarative uv tool install owned by the remote client boundary.

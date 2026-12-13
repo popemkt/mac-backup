@@ -41,6 +41,14 @@
       sha256 = "sha256-rv9j9tuqTK9atU+J5QWOmmcM8/JfXcQel5WOYJYg7oI=";
     };
   };
+  cli-proxy-api-linux = {
+    pname = "cli-proxy-api-linux";
+    version = "8.1.23";
+    src = fetchurl {
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.23/CLIProxyAPI_8.1.23_linux_amd64.tar.gz";
+      sha256 = "sha256-Kb+fjngiDGJ+O7BOepze0A2qAobny91vtZCrvR0B67I=";
+    };
+  };
   cursor-cli = {
     pname = "cursor-cli";
     version = "2026.12.04-3564be9";

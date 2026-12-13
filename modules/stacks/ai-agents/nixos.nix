@@ -17,6 +17,11 @@ let
   cfg = config.my.stacks.ai-agents;
 in
 {
+  imports = [
+    ./cli-proxy-api/nixos.nix # one person's provider gateway, when the host names them
+    ./cognee/nixos.nix # the central Cognee server
+  ];
+
   config = lib.mkIf cfg.enable {
     my.everyone = {
       home.packages = [ pkgs.antigravity-cli ];

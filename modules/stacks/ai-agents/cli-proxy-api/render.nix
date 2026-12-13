@@ -1,14 +1,16 @@
 {
-  config,
   pkgs,
   lib,
-  ...
+  home,
+  port,
 }:
 
+# CLIProxyAPI's config for one person: the intended provider shape, with that
+# person's upstream API keys merged in at activation from their secrets file,
+# so keys never enter the Nix store or Git. Both platform sides
+# (./darwin.nix, ./nixos.nix) run `renderConfig` from the owner's Home Manager
+# activation and start the gateway with `-config <configPath>`.
 let
-  inherit (config.my) username;
-  home = config.users.users.${username}.home;
-  inherit (config.my.stacks.ai-agents.cliProxyApi) port;
   configPath = "${home}/.config/cli-proxy-api/config.yaml";
   stateRoot = "${home}/.local/state/cli-proxy-api";
   secretFile = "${stateRoot}/secrets.env";
@@ -188,34 +190,11 @@ let
     ${pkgs.coreutils}/bin/chmod 0600 "$config_path"
   '';
 in
-lib.mkIf config.my.stacks.ai-agents.enable {
-  home-manager.users.${username} =
-    { lib, ... }:
-    {
-      home.packages = [ pkgs.cli-proxy-api ];
-      home.activation.renderCliProxyApiConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        $DRY_RUN_CMD ${renderConfig}
-      '';
-    };
-
-  # CLIProxyAPI exposes OAuth-backed and OpenAI-compatible providers through a
-  # local API. Keep the generic OpenAI/Anthropic base URL variables unset
-  # globally so clients opt in explicitly and continue working when this
-  # service is unavailable.
-  launchd.user.agents.cli-proxy-api = {
-    command = lib.escapeShellArgs [
-      "${pkgs.cli-proxy-api}/bin/cli-proxy-api"
-      "-config"
-      configPath
-    ];
-    serviceConfig = {
-      RunAtLoad = true;
-      KeepAlive.SuccessfulExit = false;
-      ThrottleInterval = 30;
-      WorkingDirectory = home;
-      StandardOutPath = "${home}/Library/Logs/cli-proxy-api.out.log";
-      StandardErrorPath = "${home}/Library/Logs/cli-proxy-api.err.log";
-      EnvironmentVariables.HOME = home;
-    };
-  };
+{
+  inherit
+    authDir
+    configPath
+    renderConfig
+    secretFile
+    ;
 }

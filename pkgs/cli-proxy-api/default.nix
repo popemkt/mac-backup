@@ -5,7 +5,9 @@
 }:
 
 let
-  source = sources.cli-proxy-api;
+  # One prebuilt release binary per platform, each its own nvfetcher source.
+  source =
+    if stdenvNoCC.hostPlatform.isLinux then sources.cli-proxy-api-linux else sources.cli-proxy-api;
 in
 stdenvNoCC.mkDerivation {
   inherit (source) pname version src;
@@ -27,6 +29,9 @@ stdenvNoCC.mkDerivation {
     inherit (source) homepage;
     license = lib.licenses.mit;
     mainProgram = "cli-proxy-api";
-    platforms = [ "aarch64-darwin" ];
+    platforms = [
+      "aarch64-darwin"
+      "x86_64-linux"
+    ];
   };
 }

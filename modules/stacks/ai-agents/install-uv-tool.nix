@@ -26,11 +26,26 @@ in
       exit 0
     fi
 
-    # Native wheels built during resolution need Apple's matching SDK and toolchain.
-    export SDKROOT="$(/usr/bin/xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
-    export PATH="$PATH:/usr/bin:/bin"
-    export CC=/usr/bin/clang CXX=/usr/bin/clang++ AR=/usr/bin/ar RANLIB=/usr/bin/ranlib
-    export CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=/usr/bin/clang
+    ${
+      if pkgs.stdenv.hostPlatform.isDarwin then
+        ''
+          # Native wheels built during resolution need Apple's matching SDK and toolchain.
+          export SDKROOT="$(/usr/bin/xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
+          export PATH="$PATH:/usr/bin:/bin"
+          export CC=/usr/bin/clang CXX=/usr/bin/clang++ AR=/usr/bin/ar RANLIB=/usr/bin/ranlib
+          export CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=/usr/bin/clang
+        ''
+      else
+        ''
+          # Any sdist without a manylinux wheel builds with this toolchain.
+          export PATH="${
+            lib.makeBinPath [
+              pkgs.gcc
+              pkgs.gnumake
+            ]
+          }:$PATH"
+        ''
+    }
     run "${uv}" tool install --force --python ${pkgs.python313}/bin/python3 \
       ${lib.concatMapStringsSep " " (pkg: "--with ${lib.escapeShellArg pkg}") withPackages} \
       ${lib.escapeShellArg spec} \

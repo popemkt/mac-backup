@@ -1,25 +1,23 @@
 { config, ... }:
 
-# Cognee component of the ai-agents stack. The two roles are mutually
-# exclusive per host, which this component asserts because it owns both;
-# plugins.nix carries the agent plugin membership both roles share.
-#
-# The Cognee entries in ../system-setup.nix stay there because that file also
-# covers CLIProxyAPI and is scoped to the stack rather than this component.
+# Cognee component of the ai-agents stack, macOS side: the remote client
+# role and the agent lifecycle plugins it feeds. The server role runs on
+# NixOS (./nixos.nix → ./server.nix); docs/cognee.md says why. The roles are
+# mutually exclusive per host, which this component asserts because it owns
+# both.
 let
   cfg = config.my.stacks.ai-agents.cognee;
 in
 {
   imports = [
-    ./client.nix # thin remote bridge to a Cognee service on another host
-    ./plugins.nix # Codex/Claude Code lifecycle plugins for both roles
-    ./server.nix # authenticated memory API + UI
+    ./client.nix # thin remote bridge to the Cognee service on shared-server
+    ./plugins.nix # Codex/Claude Code lifecycle plugins for the client role
   ];
 
   assertions = [
     {
-      assertion = !(cfg.server.enable && cfg.client.enable);
-      message = "Cognee server and remote client roles cannot both be enabled on one host.";
+      assertion = !cfg.server.enable;
+      message = "my.stacks.ai-agents.cognee.server runs on NixOS only; a Mac runs the client role.";
     }
   ];
 }

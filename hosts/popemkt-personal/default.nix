@@ -11,7 +11,8 @@
   my.stacks = {
     ai-agents = {
       enable = true;
-      cognee.server.enable = true;
+      # Cognee runs on shared-server; this Mac's agents keep the shared dataset.
+      cognee.client.enable = true;
     };
     bb.enable = true;
     browsers.enable = true;
@@ -35,7 +36,6 @@
       services.kb.target = config.my.stacks.kb.server.listenOrigin;
       # Keep a separate endpoint available for temporary HTTP apps.
       services.adhoc.target = "http://127.0.0.1:9001";
-      services.cognee.target = "http://127.0.0.1:${toString config.my.stacks.ai-agents.cognee.gatewayPort}";
     };
   };
 
@@ -43,7 +43,7 @@
 
   # This machine is the tailnet's stateful service host. Let displays and
   # disks idle normally, but keep the computer reachable and reboot after an
-  # outage. Cognee's user agents resume once this account logs in.
+  # outage.
   power = {
     restartAfterPowerFailure = true;
     sleep.computer = "never";

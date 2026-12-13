@@ -70,7 +70,7 @@ Tailscale grants own network authorization, while the app still owns application
 authentication. See `app-service-contract.md`.
 
 ### Cognee is centralized, with thin per-machine clients
-`popemkt-personal` is the only Cognee state and processing host. Tailnet Macs
+`shared-server` is the only Cognee state and processing host. Tailnet Macs
 connect to its authenticated HTTPS origin; their local `cognee-mcp` processes
 are secret-holding protocol bridges, not databases. Each device has a revocable
 API key. Work data uses its own dataset for normal recall and a separate Cognee

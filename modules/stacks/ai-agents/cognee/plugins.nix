@@ -1,9 +1,7 @@
 { config, lib, ... }:
 
-# Cognee's agent-side lifecycle plugins. Both Cognee roles consume the same
-# two plugins from one upstream repository, so membership lives here rather
-# than in either role file; the roles are mutually exclusive and only ever one
-# of them is active.
+# Cognee's agent-side lifecycle plugins, for the client role: the agents on a
+# Mac that use the central service. They come from one upstream repository.
 #
 # The executor is modules/common/home-manager/agent-plugins/. Marketplace
 # entries are "name=source" because both CLIs list marketplaces by resolved
@@ -11,7 +9,9 @@
 # accepts; Claude Code exposes no ref surface.
 let
   cfg = config.my.stacks.ai-agents;
-  cogneeEnabled = cfg.enable && (cfg.cognee.server.enable || cfg.cognee.client.enable);
+  # Only clients: on the NixOS server these channels reach every person's
+  # agents, and the plugins would act with the server owner's key.
+  cogneeEnabled = cfg.enable && cfg.cognee.client.enable;
 in
 {
   config = lib.mkIf cogneeEnabled {

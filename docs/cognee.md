@@ -1,9 +1,15 @@
 # Cognee Service
 
-Cognee runs as an authenticated private service on the personal Mac.
-The machine configuration owns the deployed version, process supervision,
-loopback routing, local model dependencies, and Tailscale exposure. Cognee's
-databases and credentials remain mutable state and must be backed up separately.
+Cognee runs as an authenticated private service on `shared-server`, as
+popemkt's account (`my.stacks.ai-agents.cognee.server` in
+`hosts/shared-server`). The machine configuration owns the deployed version,
+process supervision, loopback routing, local model dependencies, and Tailscale
+exposure. Cognee's databases and credentials remain mutable state and must be
+backed up separately.
+
+It ran on `popemkt-personal` until December 2026. It moved because its
+databases (27 GB and growing) filled that Mac's disk, and because systemd units
+on a server need no logged-in desktop session to keep running.
 
 ## Endpoints
 
@@ -37,10 +43,9 @@ Apply the machine configuration:
 rebuild
 ```
 
-The first activation installs `cognee[ollama]` and `cognee-mcp`, at the
-versions pinned in `_sources/uv-pins.json`, in one uv tool environment and
-generates credentials.
-launchd then:
+The first activation of popemkt's Home Manager installs `cognee[ollama]` and
+`cognee-mcp`, at the versions pinned in `_sources/uv-pins.json`, in one uv tool
+environment and generates credentials. systemd then:
 
 1. starts Cognee's isolated Ollama instance and pulls `nomic-embed-text:latest`
    if it is missing
@@ -65,25 +70,28 @@ Cognee authentication, and is reachable remotely only through the authorized
 Tailscale Service.
 
 Open the external origin and sign in to verify the browser UI. Then provision
-one private agent key and configure the lifecycle plugins with:
+the server's own agent key, which its loopback MCP bridge uses:
 
 ```bash
 cognee-agent-setup
 ```
 
-The command is idempotent. It validates or creates the key, starts the shared
-MCP gateway, enables Codex hooks, and pins the lifecycle plugin configs to
-the self-hosted origin. Home Manager installs the plugins and registers
-the MCP endpoint through `my.pkgs.mcpServers`. Pinning the plugin config
-prevents a GUI agent process with stale environment variables
-from falling back to Cognee's separate `localhost:8011` development server.
-Restart active agent sessions afterward.
+The command is idempotent: it validates or creates the key and restarts
+`cognee-mcp`. The agents that use Cognee run on the Macs as clients
+(below); their `cognee-client-setup` pins the lifecycle plugin configs to the
+self-hosted origin, which keeps a GUI agent process with stale environment
+variables from falling back to Cognee's separate `localhost:8011` development
+server.
 
-## Home Server And Remote Clients
+## Server And Remote Clients
 
-`popemkt-personal` is the sole Cognee server. It owns the API, UI, databases,
-graph processing, embeddings, model calls, and backups. Other Macs do not run
-another Cognee database or model stack. They run only `cognee-mcp` as a
+`shared-server` is the sole Cognee server. It owns the API, UI, databases,
+graph processing, embeddings, model calls, and backups. The Macs do not run
+another Cognee database or model stack.
+
+The server contributes no MCP server or agent plugin to the host's channels:
+those reach every person's agents on shared-server, and both would act with
+popemkt's key. Agents use Cognee from the Macs. They run only `cognee-mcp` as a
 loopback protocol bridge and point their lifecycle plugins at the central HTTPS
 origin.
 
@@ -99,7 +107,11 @@ files. It stores one per-machine key at:
 ~/.local/state/cognee/agent-api-key
 ```
 
-`popemkt-work` declares the client role with lifecycle dataset `work`. After
+`popemkt-personal` declares the client role with the shared `main_dataset`. The
+key it held as the server (`agent-integrations`) is still valid against the
+migrated database, so it needs no enrollment; `cognee-client-setup` points its
+plugins at the service. `popemkt-work` declares the client role with lifecycle
+dataset `work`. After
 applying that host's configuration, enroll and verify it from a terminal on the
 work Mac:
 
@@ -216,18 +228,30 @@ The host declaration configures the local `tailscale serve` endpoint, but the
 tailnet must also authorize the Service:
 
 1. create the `svc:cognee` Service in the Tailscale admin console
-2. assign the repo-owned `tag:home-server` tag to `popemkt-personal`;
-   Tailscale Service hosts must be tagged nodes
+2. `shared-server` carries the repo-owned `tag:shared-server`; Tailscale
+   Service hosts must be tagged nodes
 3. enroll the Tailscale GitOps workflow described in
    [tailscale.md](./tailscale.md); the tracked policy owns the Service grant and
-   configures `tag:home-server` as an auto-approver for `svc:cognee`, `svc:kb`, and `svc:adhoc`
+   configures `tag:shared-server` as the auto-approver for `svc:cognee`. The
+   Service keeps its tailnet-wide name rather than the host's per-person
+   `<app>-<owner>` convention, so every client's saved origin survived the move
 Application login remains required even for clients allowed by Tailscale.
 Grant the work device or user access to `svc:cognee`; it does not host or
 advertise a Tailscale Service itself.
 
 ## Models
 
-Cognee sends generation requests to CLIProxyAPI:
+Cognee sends generation requests to popemkt's CLIProxyAPI on shared-server
+(`my.stacks.ai-agents.cliProxyApi.user`, a systemd unit run as the same
+account). It holds its own OAuth logins, separate from the Macs' gateways: two
+instances sharing one refresh token would rotate it out from under each other.
+Sign it in once, as popemkt on shared-server:
+
+```bash
+cli-proxy-api -config ~/.config/cli-proxy-api/config.yaml -codex-login -no-browser
+```
+
+The model and endpoint:
 
 ```text
 model:    openai/gpt-5.6-luna
@@ -256,8 +280,6 @@ workstation-wide `~/.ollama`:
   shared registry is pruned or replaced by interactive use
 - **deterministic runtime**: the private daemon pins its own KV-cache and
   flash-attention settings without affecting interactive model loads
-- **volume independence**: it does not depend on the TCC-gated `/Volumes/Data`
-  that hosts the interactive `~/.ollama`
 
 The private instance keeps its signing key and configuration in durable state
 and its model blobs in durable service data, so routine cache cleanup cannot
@@ -298,7 +320,7 @@ These paths are rebuildable; backing them up is optional:
 ```text
 ~/.cache/cognee
 ~/.cognee/ui-cache
-~/Library/Logs/cognee
+~/.local/state/cognee/logs
 ~/.local/share/cognee/models
 ```
 
@@ -310,23 +332,33 @@ state follows its own backup policy.
 
 ## Operations
 
-The user agents are `cognee-api`, `cognee-ui`, `cognee-gateway`, `cognee-mcp`,
-`cognee-ollama`, and `cognee-embedding-model`. Logs live in
-`~/Library/Logs/cognee`.
+The systemd units are `cognee-api`, `cognee-ui`, `cognee-gateway`,
+`cognee-mcp`, `cognee-ollama`, and `cognee-embedding-model`, all run as
+popemkt and started at boot without a login session:
 
-The personal host disables computer sleep and enables restart after power loss;
-display sleep remains unchanged. Cognee currently uses per-user launchd agents,
-so the `popemkt` login session must remain active and a reboot does not restore
-Cognee until that account logs in. FileVault may also require a local disk
-unlock after an unattended power failure. Once the user session exists,
-Tailscale and the KeepAlive jobs recover independently. Remote clients fail
-closed when the home host is offline and recover without re-enrollment when it
+```bash
+systemctl status 'cognee-*'
+journalctl -u cognee-api -f
+```
+
+Cognee's own log files live in `~/.local/state/cognee/logs`. Clients fail
+closed when the server is offline and recover without re-enrollment when it
 returns.
 
-Time Machine currently includes both Cognee state roots, but a live collection
-of SQLite, Ladybug, and LanceDB files is not guaranteed to be point-in-time
-consistent. Keep the documented stopped-service backup as the disaster-recovery
-copy; remote machines intentionally hold no second copy of the knowledge base.
+A live copy of SQLite, Ladybug, and LanceDB files is not guaranteed to be
+point-in-time consistent. Keep the documented stopped-service backup as the
+disaster-recovery copy; client machines intentionally hold no second copy of
+the knowledge base.
+
+### Moving the server
+
+The relational database stores absolute file paths (`data.raw_data_location`,
+`data.original_data_location`, `pipeline_runs.run_info`,
+`dataset_database.vector_database_url`). A move to a host with a different home
+directory rewrites that prefix in `cognee_db` after copying, while Cognee is
+stopped on both hosts. The move from `popemkt-personal` rewrote
+`/Users/popemkt/` to `/home/popemkt/`; a copy of the Mac's state as it was is
+kept in `~/backups/popemkt-personal` on shared-server.
 
 After changing Cognee's version, model, public URL, or service configuration,
 run `rebuild`. The UI build marker includes both the Cognee version and public

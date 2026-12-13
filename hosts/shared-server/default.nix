@@ -230,7 +230,17 @@ in
   });
 
   my.stacks = {
-    ai-agents.enable = true;
+    ai-agents = {
+      enable = true;
+      # popemkt's model provider logins, for Cognee's generation.
+      cliProxyApi.user = "popemkt";
+      # The tailnet's agent memory (svc:cognee), run as popemkt; every Mac is
+      # its client. Its databases live in popemkt's home (docs/cognee.md).
+      cognee.server = {
+        enable = true;
+        user = "popemkt";
+      };
+    };
     bb.enable = true;
     # Blender, and `blender-mcp` for agents: one headless Blender per MCP
     # session (modules/stacks/blender).
@@ -272,6 +282,9 @@ in
           # popemkt's endpoint for temporary HTTP apps: whatever listens on
           # 127.0.0.1:9001 is reachable at https://adhoc-popemkt.<tailnet>.
           adhoc-popemkt.target = "http://127.0.0.1:9001";
+          # Cognee's gateway (modules/stacks/ai-agents/cognee/server.nix),
+          # under the tailnet-wide name every client already points at.
+          cognee.target = "http://127.0.0.1:${toString config.my.stacks.ai-agents.cognee.gatewayPort}";
         };
     };
   };

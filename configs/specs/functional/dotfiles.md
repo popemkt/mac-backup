@@ -72,15 +72,16 @@ in version control and minimises what must be done manually.
 ## Always-On Services
 
 - RTK is installed for token-optimized shell output.
-- CLIProxyAPI runs as a loopback-only launchd user daemon on every machine after
-  rebuild; provider OAuth remains a manual credential step, and its no-key
+- CLIProxyAPI runs as a loopback-only daemon after rebuild on every Mac (a
+  launchd user agent) and on shared-server for popemkt (a systemd unit, for
+  Cognee); provider OAuth remains a manual credential step, and its no-key
   listener explicitly trusts processes that can reach the local loopback port.
 - The `claudex` shell function runs Claude Code against GPT-5.6 Sol through the
   existing CLIProxyAPI listener without changing normal `claude` sessions.
 - The personal host can expose explicitly declared loopback apps as independent
   Tailscale Services. Undeclared apps remain private to the host.
-- The personal host is the only Cognee data and processing node. Authorized
-  remote Macs use a loopback-only MCP bridge and the same authenticated
+- shared-server is the only Cognee data and processing node. Authorized
+  Macs use a loopback-only MCP bridge and the same authenticated
   Tailscale HTTPS origin instead of creating local knowledge stores.
 - Authenticated Cognee UI and API uploads work through its temporary-file
   loader while arbitrary HTTP URL ingestion remains disabled.
@@ -129,7 +130,8 @@ in version control and minimises what must be done manually.
   has: `rebuild`, `git`, `gh`, `nvim`, `node`, `uv`, `mackup`, starship prompt,
   zsh aliases, and all declared npm/Bun globals in PATH.
 - `rtk` is installed and wired into Claude Code's hook configuration.
-- `cli-proxy-api` is installed and its launchd agent is loaded on port 8317.
+- `cli-proxy-api` is installed and its launchd agent (systemd unit on
+  shared-server) is listening on port 8317.
 - Cursor CLI is installed as both `agent` and `cursor-agent`; authentication is
   a manual `agent login` step.
 - `system-setup status --json` provides a machine-readable per-host inventory,
