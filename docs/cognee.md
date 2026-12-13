@@ -352,6 +352,14 @@ the knowledge base.
 
 ### Moving the server
 
+Ladybug (the graph store) loads its `json` extension from
+`~/.lbdb/extension/<version>/<platform>/`, downloading it on first use. The
+pinned Ladybug 0.18.2 asks for extension version 0.18.1, which upstream no
+longer serves, so a new host needs it built from LadybugDB's v0.18.2 source
+(`cmake -DBUILD_EXTENSIONS=json`, with the `extension` submodule) and copied
+there; without it the graph store reports unhealthy. This is gap
+`01M9Q82TVYBQPQ50H1VEF8GZR6`.
+
 The relational database stores absolute file paths (`data.raw_data_location`,
 `data.original_data_location`, `pipeline_runs.run_info`,
 `dataset_database.vector_database_url`). A move to a host with a different home

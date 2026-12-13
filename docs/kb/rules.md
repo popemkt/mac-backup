@@ -99,6 +99,14 @@ checks it. `enforcement` is honest: **`prose` means nothing checks it** —
 - **closes** — one live run in bb desktop: open a Browser tab, alt+f, pick a label
 - **node** — `01M5PPQ98GKQZARPMF01TYZ1RV`
 
+### GAP: Cognee's Ladybug json extension on shared-server is a hand-built file
+
+- **expected** — The NixOS Cognee server gets Ladybug's json extension for the pinned Ladybug from a declared source (a pkgs/ build placed by activation), or from a Cognee release whose Ladybug version upstream still serves.
+- **current** — Ladybug 0.18.2 (pinned through Cognee 1.4.2) fetches extension version 0.18.1, which extension.ladybugdb.com no longer serves (v0.19.0+ only). On 2026-12-13 it was built by hand from LadybugDB v0.18.2 source (extension submodule 7d7f90fd) and copied to ~/.lbdb/extension/0.18.1/linux_amd64/json/ as popemkt.
+- **impact** — Losing ~/.lbdb (a new host, a wiped home) leaves Cognee's graph store unhealthy until the extension is rebuilt; backups of ~/.local/share/cognee alone do not restore it.
+- **closes** — Package the extension in pkgs/ and place it from cognee/server.nix, or upgrade Cognee to a Ladybug version upstream serves (with a graph export/import).
+- **node** — `01M9Q82TVYBQPQ50H1VEF8GZR6`
+
 ### GAP: context composer v1 has not run in a live bb
 
 - **expected** — The composer page, spawn with a composed context, the trajectory advisor and contributed env are seen working in a real bb thread.

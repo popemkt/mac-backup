@@ -11,6 +11,8 @@
 # other account on the host, and agents reach Cognee from the Macs instead.
 # GAP [[01M53WTHZ1YAW03WWCCFEV0QY1]]: no system-setup check watches these
 # units; `cognee-status` and `systemctl status 'cognee-*'` are the checks.
+# GAP [[01M9Q82TVYBQPQ50H1VEF8GZR6]]: Ladybug's json extension for the pinned
+# Ladybug is no longer downloadable; ~/.lbdb holds a hand-built copy.
 # Generation goes through that person's CLIProxyAPI on this host; embeddings
 # through a private Ollama instance. Databases and credentials are mutable
 # state in that home and must be backed up separately (docs/cognee.md).
