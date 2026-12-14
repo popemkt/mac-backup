@@ -83,6 +83,66 @@ shared-server only popemkt's store has it on; bytetum's stays off until they
 ask for it (`capture.enable` on `kb-bytetum`, plus the grant and
 auto-approver for `svc:kb-capture-bytetum`).
 
+### Group store
+
+<!-- GAP [[01M9TSDACB37V2PXH85BJPAMYW]]: tagged devices write to the group store as nobody. -->
+<!-- GAP [[01M9TSC3VDJ269P6JRM862CWCW]]: the group store has no backup. -->
+Beside the two personal stores, shared-server serves one store popemkt and
+bytetum use together: `my.stacks.kb.shared` in
+`hosts/shared-server/default.nix` (`modules/stacks/kb/shared.nix`), the
+deployment kb's DESIGN.md describes under Hosted behind a proxy (in the
+pinned release; no stable tag has it yet).
+
+- **Who serves it.** The system account `kb` runs `kb ui` on the store at
+  `/srv/kb` (`root`), in the unit `kb-shared`. It owns the store, 0700, and
+  is its only writer; its own state (kb's per-user data) is `/var/lib/kb`.
+  Neither person's account can read the store or open its socket,
+  `/run/kb/kb.sock` (a 0700 directory of kb's, the socket 0600).
+- **Where.** `svc:kb-shared`, `https://kb-shared.<tailnet>`, the Service
+  `serviceName` names; its origin is the UI's `--public-origin`. Never
+  Funnel: kb refuses a request Funnel forwards.
+- **Who is who.** `kb ui --identity-config /etc/kb/identity.json`, generated
+  from `people`: one `tailscale` provider naming `hoangng71299@gmail.com`
+  and `bytetum@github`, the logins as the tailnet policy spells them. kb
+  reads the Service's `Tailscale-User-Login` and records every write as that
+  person (`tailscale:<login>`). Any other untagged login is refused with
+  403, page or program; there is never a `"*"`. The policy's grant for
+  `svc:kb-shared` names the same two logins: change both together. A changed
+  `people` restarts the unit (an open tab keeps the person it opened as
+  until then).
+- **Tagged devices are nobody.** A tagged device carries no login, so kb
+  serves it as nobody: the page works and writes, unattributed. That covers
+  popemkt's Macs (`tag:personal-device`), and, while the policy's wildcard
+  grant stays ([tailscale.md](tailscale.md#current-compatibility-grant)),
+  every tagged machine on the tailnet, this host's own programs through the
+  Service included. `people` only refuses untagged logins that are not
+  listed. Use the store from an untagged device to be recorded as yourself.
+- **The CLI.** Only `kb` can reach the socket, so a person on the host runs
+  the CLI as it: `sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb …`.
+  Those writes are a program's, recorded as no person.
+- **The agent sidebar does not work here.** kb's sidebar runs the Claude CLI
+  it finds on PATH under the serving account's own Claude login
+  (`$HOME/.claude`); `kb` has neither. It needs the CLI on the unit's PATH
+  and a credential in `/var/lib/kb`, which this repository does not declare.
+- **Backup.** None yet: `/srv/kb` is state, like the personal stores
+  ([backup-strategy.md](backup-strategy.md) → kb group store).
+
+`kb ui` makes an empty store at `/srv/kb` on its first start (tmpfiles
+creates the directory, owned by `kb`). To start from an existing store,
+copy its `.kb` there, owned by `kb`, before the first start.
+
+Check it on the host after a deploy:
+
+```sh
+systemctl status kb-shared
+sudo ls -ld /run/kb /run/kb/kb.sock /srv/kb   # drwx------ kb, srw------- kb, drwx------ kb
+cat /etc/kb/identity.json
+# An unlisted login is refused (403); a listed one is served (200):
+sudo curl -s -w '\n%{http_code}\n' --unix-socket /run/kb/kb.sock \
+  -H 'Host: kb-shared.taild98079.ts.net' -H 'Origin: https://kb-shared.taild98079.ts.net' \
+  -H 'Tailscale-User-Login: stranger@github' http://localhost/api/identity
+```
+
 ### Pair a phone
 
 kb's Android app (popemkt/kb `apps/android`, README → Pair a store) sends

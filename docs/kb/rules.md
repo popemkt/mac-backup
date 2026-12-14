@@ -262,6 +262,14 @@ checks it. `enforcement` is honest: **`prose` means nothing checks it** —
 - **closes** — The off-machine backup that closes gap 01M5QJFWFYAKE90KSRNPN4EX78 (Litestream or a restic timer) extended to the axioms state directory, copied while app-axioms-db is stopped or from a SpacetimeDB snapshot.
 - **node** — `01M692TZSTZ7HPR8V4SS77546Q`
 
+### GAP: shared-server's group kb store (/srv/kb) has no backup
+
+- **expected** — shared-server's group kb store (my.stacks.kb.shared.root, /srv/kb/.kb) is backed up off the machine on a schedule, restore rehearsed, like the per-person home stores.
+- **current** — Nothing copies /srv/kb anywhere; docs/backup-strategy.md → kb group store (shared-server) records it as state with no backup, the same as the per-person home stores (01M5QJFWFYAKE90KSRNPN4EX78).
+- **impact** — A disk loss on shared-server loses everything popemkt and bytetum wrote to the group store.
+- **closes** — The backup that closes 01M5QJFWFYAKE90KSRNPN4EX78 (Litestream or a restic timer) also covers /srv/kb, run as root or kb.
+- **node** — `01M9TSC3VDJ269P6JRM862CWCW`
+
 ### GAP: shared-server's kb home store and bb plugin data have no backup
 
 - **expected** — shared-server's kb home store (~/.local/share/kb/home/.kb) and bb's data dir (bb.db, plugins/*/data.db, which now holds kb canvas links) are backed up off the machine on a schedule, restore rehearsed.
@@ -277,6 +285,14 @@ checks it. `enforcement` is honest: **`prose` means nothing checks it** —
 - **impact** — A machine still tagged tag:orca-host keeps popemkt's SSH login on shared-server and can host svc:kb-work, though nothing declares that tag any more.
 - **closes** — Phase 2, after both Macs show only tag:personal-device under Machines in the admin console: delete every tag:orca-host entry from the policy (marked there), then the tag in the admin console; docs/tailscale.md → Tags.
 - **node** — `01M8B0VEEWTZ8608V6V17GJ1YE`
+
+### GAP: tagged devices write to shared-server's group kb store as nobody
+
+- **expected** — Only popemkt and bytetum reach svc:kb-shared, and every write to the group store (/srv/kb) is recorded as one of them.
+- **current** — kb's tailscale provider names a person only from Tailscale-User-Login, which tagged devices do not carry: popemkt's Macs (tag:personal-device) and any tagged machine the policy's wildcard grant admits reach the page and write as nobody. The svc:kb-shared grant names only the two logins, but the wildcard grant still admits everyone.
+- **impact** — Writes from popemkt's Macs are unattributed, and any tagged machine on the tailnet (including programs on shared-server through the Service) can read and write the group store.
+- **closes** — The tightening pass in docs/tailscale.md removes the wildcard grant; then either the Macs get a grant of their own with a kb provider that maps a tag to a person, or they reach the store untagged.
+- **node** — `01M9TSDACB37V2PXH85BJPAMYW`
 
 ### GAP: the bb server's plugin data (composer manifests) has no backup on shared-server
 

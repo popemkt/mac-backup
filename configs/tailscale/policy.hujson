@@ -60,6 +60,18 @@
       "ip": ["tcp:443"],
     },
 
+    // popemkt and bytetum reach their group kb store on the shared server
+    // (my.stacks.kb.shared). kb itself names the same two logins
+    // (/etc/kb/identity.json) and refuses any other untagged login; a tagged
+    // device carries no login and kb serves it as nobody.
+    // GAP [[01M9TSDACB37V2PXH85BJPAMYW]]: the wildcard grant below still
+    // admits every tagged device, which kb serves as nobody.
+    {
+      "src": ["hoangng71299@gmail.com", "bytetum@github"],
+      "dst": ["svc:kb-shared"],
+      "ip": ["tcp:443"],
+    },
+
     // popemkt's own devices (the phone's kb app) reach popemkt's kb capture-only
     // listener: pairing with a code issued on the host, then delivery with
     // the device's bearer token. Nobody else's devices.
@@ -160,6 +172,7 @@
       "svc:kb-popemkt": ["tag:shared-server"],
       "svc:kb-bytetum": ["tag:shared-server"],
       "svc:kb-capture-popemkt": ["tag:shared-server"],
+      "svc:kb-shared": ["tag:shared-server"],
       "svc:ntfy-popemkt": ["tag:shared-server"],
       // GAP [[01M8B0VEEWTZ8608V6V17GJ1YE]]: tag:orca-host retired; remove after the retag.
       "svc:kb-work": ["tag:personal-device", "tag:orca-host"],
