@@ -8,10 +8,10 @@
 {
   antigravity-cli = {
     pname = "antigravity-cli";
-    version = "1.5.31-6688508300099584";
+    version = "1.5.32-6473668667244544";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-6688508300099584/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-Wqi371/pxdAIv87rnbatlRn1pL5LMtFXEeWZHpE40HY=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.32-6473668667244544/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-4n6+UEng3THV1zQKwCN14VysyJLoeQUDQ60kRv+zWls=";
     };
   };
   axioms = {
@@ -35,18 +35,18 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.27";
+    version = "8.1.29";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.27/CLIProxyAPI_8.1.27_darwin_aarch64.tar.gz";
-      sha256 = "sha256-BLLw+6juYZ+2tM0jMixZDyOWMoKCaXpZnXpV6zshh00=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.29/CLIProxyAPI_8.1.29_darwin_aarch64.tar.gz";
+      sha256 = "sha256-y4angWbPlrqPEdw1D3KffnKmbsVa8fO/D0aD2bAyuE8=";
     };
   };
   cli-proxy-api-linux = {
     pname = "cli-proxy-api-linux";
-    version = "8.1.27";
+    version = "8.1.29";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.27/CLIProxyAPI_8.1.27_linux_amd64.tar.gz";
-      sha256 = "sha256-6mUMA1QiWtglAulRddXHjrA8tatQE2sZawbLqj7lpUk=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.29/CLIProxyAPI_8.1.29_linux_amd64.tar.gz";
+      sha256 = "sha256-vMbW5KRzEv+M3uLiaUGfgCEMhLiEIvU6RPZZHLcXanc=";
     };
   };
   cursor-cli = {
@@ -106,10 +106,10 @@
   };
   vite-plus = {
     pname = "vite-plus";
-    version = "1.10.0";
+    version = "1.11.0";
     src = fetchurl {
-      url = "https://github.com/voidzero-dev/vite-plus/releases/download/v1.10.0/vp-aarch64-apple-darwin.tar.gz";
-      sha256 = "sha256-1/W1mBoaMdlfbbICcalSt2TgKDysq99gyP9T5R3yUDE=";
+      url = "https://github.com/voidzero-dev/vite-plus/releases/download/v1.11.0/vp-aarch64-apple-darwin.tar.gz";
+      sha256 = "sha256-rDj1r03GibSlDzh2FuMMHTAZagWMcPDkWOhPHIeoIis=";
     };
   };
 }
