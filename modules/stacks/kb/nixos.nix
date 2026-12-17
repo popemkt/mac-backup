@@ -81,8 +81,12 @@ let
   };
 in
 {
-  # A store's MCP behind the OAuth edge (`remoteMcp`).
-  imports = [ ./remote-mcp.nix ];
+  # A store's MCP behind the OAuth edge (`remoteMcp`), and the group store
+  # several people share (`shared`).
+  imports = [
+    ./remote-mcp.nix
+    ./shared.nix
+  ];
 
   # The served stores' part of the stack's schema, declared with its only
   # reader: my.services runs native apps on NixOS only.

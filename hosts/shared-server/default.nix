@@ -346,6 +346,21 @@ in
     };
   };
 
+  # The group kb store popemkt and bytetum use together, as svc:kb-shared
+  # (modules/stacks/kb/shared.nix; docs/kb-service.md → Group store): a new
+  # store at /srv/kb, owned and served by the system account `kb`, which
+  # records each write as the person whose Tailscale login made it. kb
+  # refuses any other untagged login; a tagged device (popemkt's Macs)
+  # carries none and is served as nobody. The policy's grant for
+  # svc:kb-shared names the same two logins.
+  my.stacks.kb.shared = {
+    enable = true;
+    people = [
+      "hoangng71299@gmail.com"
+      "bytetum@github"
+    ];
+  };
+
   # popemkt's kb MCP for Gemini and Claude, behind the OAuth edge:
   # https://shared-server.<tailnet>/mcp (docs/mcp-edge.md), on the tailnet,
   # and on the internet through Funnel with `mcpFunnel`. Off until kb's pin

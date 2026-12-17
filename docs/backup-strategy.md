@@ -250,6 +250,17 @@ they are opened.
 - Losing it costs the list only. The next `kb ui` over a root registers it
   again; labels and pins set by hand are what is lost.
 
+## kb group store (shared-server)
+
+<!-- GAP [[01M9TSC3VDJ269P6JRM862CWCW]]: the group store has no backup. -->
+The kb store popemkt and bytetum share on shared-server
+(`my.stacks.kb.shared`, [kb-service.md](kb-service.md#group-store)) is
+`/srv/kb/.kb`, owned by the system account `kb`. Decision: **state, backed
+up off the machine**, like the personal home stores there; nothing copies it
+yet. It is everything both people wrote to it, so losing the disk loses it
+all. `/var/lib/kb` holds only kb's per-user data for that account (its own
+home store, which lists the one root), rebuilt on the next start.
+
 ## axioms (shared-server)
 
 popemkt's axioms runs on shared-server as `my.services.axioms-db` (the
