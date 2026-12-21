@@ -35,18 +35,18 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.31";
+    version = "8.1.34";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.31/CLIProxyAPI_8.1.31_darwin_aarch64.tar.gz";
-      sha256 = "sha256-4OTzoTuNEzBlR9m0PkNPbJFGlTSeswFiYciaFkZhx5I=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.34/CLIProxyAPI_8.1.34_darwin_aarch64.tar.gz";
+      sha256 = "sha256-9NVJ8EQ+wH/ns985d5bNA0PDZ/p4FCmCDSk++qMY/es=";
     };
   };
   cli-proxy-api-linux = {
     pname = "cli-proxy-api-linux";
-    version = "8.1.31";
+    version = "8.1.34";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.31/CLIProxyAPI_8.1.31_linux_amd64.tar.gz";
-      sha256 = "sha256-vafmoMH3Bq/u8gNORJOXLCQipTdIw9hDVD7E6krKO7Y=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.34/CLIProxyAPI_8.1.34_linux_amd64.tar.gz";
+      sha256 = "sha256-cpvSlSvj0AGJKQJmPvERamSix19qWsRfnqbBrcCyxwQ=";
     };
   };
   cursor-cli = {
