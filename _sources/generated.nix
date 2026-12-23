@@ -8,10 +8,10 @@
 {
   antigravity-cli = {
     pname = "antigravity-cli";
-    version = "1.6.1-5833254750781440";
+    version = "1.6.3-6436761342181376";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.1-5833254750781440/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-dz1+a9zUjV1SLgn/oQC1bTJHqV1XD0Gtcv5M5N0vljs=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6436761342181376/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-GJbeahQw0dPSRB2sunZ1D6HFJRhqy3vbpP0aF9cnQX0=";
     };
   };
   axioms = {
@@ -35,18 +35,18 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.34";
+    version = "8.1.36";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.34/CLIProxyAPI_8.1.34_darwin_aarch64.tar.gz";
-      sha256 = "sha256-9NVJ8EQ+wH/ns985d5bNA0PDZ/p4FCmCDSk++qMY/es=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.36/CLIProxyAPI_8.1.36_darwin_aarch64.tar.gz";
+      sha256 = "sha256-t/0Dy6h5AJjPlGLfq039TDnPTfVq14TZOilnEw9gd14=";
     };
   };
   cli-proxy-api-linux = {
     pname = "cli-proxy-api-linux";
-    version = "8.1.34";
+    version = "8.1.36";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.34/CLIProxyAPI_8.1.34_linux_amd64.tar.gz";
-      sha256 = "sha256-cpvSlSvj0AGJKQJmPvERamSix19qWsRfnqbBrcCyxwQ=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.36/CLIProxyAPI_8.1.36_linux_amd64.tar.gz";
+      sha256 = "sha256-3vX72KX5XiVDDsmPiG7nknUc3c6ZT3RpvXWHyWNxNjI=";
     };
   };
   cursor-cli = {
@@ -59,10 +59,10 @@
   };
   genoffice = {
     pname = "genoffice";
-    version = "0.14.1121";
+    version = "0.15.259";
     src = fetchurl {
-      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.14.1121/GenOffice-0.14.1121-arm64.dmg";
-      sha256 = "sha256-BXWrz3isbfDVK4sthgnX3PwwXknqCKvOAoop+9CwvyE=";
+      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.15.259/GenOffice-0.15.259-arm64.dmg";
+      sha256 = "sha256-FtoNtWOhJcsmwqEBnSP+X+a5jk0Y92TFJc7eOqiX82g=";
     };
   };
   kb = {
@@ -86,12 +86,12 @@
   };
   ntfy-image = {
     pname = "ntfy-image";
-    version = "v2.38.4";
+    version = "v2.39.0";
     src = dockerTools.pullImage {
       imageName = "binwiederhier/ntfy";
-      imageDigest = "sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559";
-      sha256 = "sha256-lixji4pbHEOOgtCxyAjcVmvoM9grEL7qUlXUEtg3FiQ=";
-      finalImageTag = "v2.38.4";
+      imageDigest = "sha256:0d9454429e6ae94723076da75068319e9ad6a9a0d1a4cf73004ba9f21a48e16d";
+      sha256 = "sha256-/g7hn7uE0IOeYm7a7/EuUZcjX3IQEBiCuJssKRKj5qA=";
+      finalImageTag = "v2.39.0";
       os = "linux";
       arch = "amd64";
     };
