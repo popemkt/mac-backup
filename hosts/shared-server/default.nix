@@ -209,11 +209,13 @@ in
 
   # Unfree packages this host runs:
   # - antigravity-cli: Google Antigravity CLI (`agy`) for bb's ACP agent.
+  # - claude-code: the Claude Code kb's agent runs for the group store.
   # - spacetimedb: BSL 1.1; axioms needs it.
   nixpkgs.config.allowUnfreePredicate =
     pkg:
     builtins.elem (lib.getName pkg) [
       "antigravity-cli"
+      "claude-code"
       "spacetimedb"
     ];
 
@@ -353,12 +355,23 @@ in
   # refuses any other untagged login; a tagged device (popemkt's Macs)
   # carries none and is served as nobody. The policy's grant for
   # svc:kb-shared names the same two logins.
+  #
+  # Kitty, kb-extensions' shared-expenses extension, from kb's own
+  # marketplace at a commit that lists it (kb's build ships an older index).
+  # A new kitty rev is new code, which a person trusts before it runs
+  # (docs/kb-service.md → Group store); move it with the marketplace pin. Its AI entry asks kb's agent, which
+  # runs under the Claude login in the unit's agent environment file.
   my.stacks.kb.shared = {
     enable = true;
     people = [
       "hoangng71299@gmail.com"
       "bytetum@github"
     ];
+    marketplaces.kb = {
+      source = "github:popemkt/kb-extensions";
+      rev = "137bcaf2017ae67823bca3e244e0cf0bf01440b7";
+    };
+    extensions.kitty.rev = "e45b9c2184ee0f663735b976c7163268057e8410";
   };
 
   # popemkt's kb MCP for Gemini and Claude, behind the OAuth edge:
