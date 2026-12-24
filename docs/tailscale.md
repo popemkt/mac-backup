@@ -40,6 +40,21 @@ A host records its tags in `my.stacks.vpn.tags`; that is a record for the
 policy checks, not a control: the machine carries what the admin console
 says.
 
+### Retag the Macs (once)
+
+The policy carries both tags, so this can happen at any time after the
+change reaches `main` (the policy is applied then), and no access is lost on
+the way:
+
+1. Admin console **Machines**: for `popemkt-work`, **Edit ACL tags**, add
+   `tag:personal-device`, remove `tag:orca-host`, save.
+2. The same for `popemkt-personal`; it keeps `tag:home-server`.
+3. Check: `tailscale status --json | jq '.Self.Tags'` on each Mac shows the
+   new tags; `ssh popemkt@shared-server true` still works from each; the
+   Beszel dashboard opens from each.
+
+Then the `tag:orca-host` entries come out of the policy (phase 2).
+
 ## People
 
 Tailscale sends a Service no login for a tagged device, so an app behind
@@ -72,21 +87,6 @@ otherwise.
   the device in the admin console, add it to `tagOwners` if it is new, and
   add it to the grants of the Services they use. Only tags that mark their
   own machines: whoever can tag a device with one acts as them from it.
-
-### Retag the Macs (once)
-
-The policy carries both tags, so this can happen at any time after the
-change reaches `main` (the policy is applied then), and no access is lost on
-the way:
-
-1. Admin console **Machines**: for `popemkt-work`, **Edit ACL tags**, add
-   `tag:personal-device`, remove `tag:orca-host`, save.
-2. The same for `popemkt-personal`; it keeps `tag:home-server`.
-3. Check: `tailscale status --json | jq '.Self.Tags'` on each Mac shows the
-   new tags; `ssh popemkt@shared-server true` still works from each; the
-   Beszel dashboard opens from each.
-
-Then the `tag:orca-host` entries come out of the policy (phase 2).
 
 ## One-Time GitOps Enrollment
 

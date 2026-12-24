@@ -128,6 +128,15 @@ pinned release; no stable tag has it yet).
   `tailscale whois` is a process of about 35 ms, and the page makes many
   requests at once), so a device that loses its tag keeps its person that
   long, and an open tab until its WebSocket closes.
+- **Checking the proxy.** `systemctl status kb-shared-proxy.socket
+  kb-shared-proxy`; `/run/kb-shared-proxy` and its `kb.sock` are root's
+  (0700, 0600). `journalctl -u kb-shared-proxy` says why each request was
+  refused (`refused: 100.x.y.z: tags [tag:orca-host] are 0 people's`). As
+  root, a request with a device's address (`tailscale status`) shows what
+  that device gets: `sudo curl -s -w '%{http_code}\n' --unix-socket
+  /run/kb-shared-proxy/kb.sock -H 'Host: kb-shared.<tailnet>' -H
+  'X-Forwarded-For: <address>' http://localhost/api/identity` is 200 for a
+  person's device and 403 for shared-server's own address.
 - **The CLI.** Only `kb` can reach the socket, so a person on the host runs
   the CLI as it: `sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb …`.
   Those writes are a program's, recorded as no person.
