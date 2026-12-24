@@ -120,20 +120,36 @@ pinned release; no stable tag has it yet).
 - **The CLI.** Only `kb` can reach the socket, so a person on the host runs
   the CLI as it: `sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb …`.
   Those writes are a program's, recorded as no person.
-- **Extensions.** `marketplaces` and `extensions` declare what the store
-  installs: Kitty (shared expenses) from kb's own marketplace,
-  `github:popemkt/kb-extensions`, each pinned to a commit in
-  `hosts/shared-server/default.nix`. Before every start of `kb ui`, the
-  unit's `kb-shared-extensions` step selects them in the store's own lock
-  (`/srv/kb/.kb/extensions.lock.json`) as `kb`, fetching from GitHub only
-  when a pin differs from the lock. It never removes or trusts anything, and
-  a failure (GitHub down, a kitty rev the marketplace does not offer) is
-  logged and leaves the store starting with what it had. Its cache and
+- **Extensions: present, not pinned.** `marketplaces` and `extensions` in
+  `hosts/shared-server/default.nix` declare what the store has: kb's own
+  marketplace, `github:popemkt/kb-extensions` (in the store's scope: the
+  index kb's build ships predates Kitty), and Kitty (shared expenses) from
+  it. Before every start of `kb ui`, the unit's `kb-shared-extensions` step,
+  as `kb`, adds the marketplace if the store lacks it and installs Kitty if
+  the store lacks it, into the store's own lock
+  (`/srv/kb/.kb/extensions.lock.json`). What the store has it leaves at
+  whatever commit kb has it, so dotfiles never move a version back. It also
+  restores a locked tree missing from kb's cache. It is offline when nothing
+  is missing, never removes or trusts anything, and a failure (GitHub down)
+  is logged and leaves the store starting with what it had. kb's cache and
   trust ledger are in `/var/lib/kb/.local/share/kb`.
-- **A person trusts each extension.** kb runs no installed code until a
-  person approves its digest, so after the first deploy, and after every new
-  kitty rev, Kitty is installed but skipped until someone trusts it as `kb`
-  (below). The trust stays across restarts and redeploys while the rev does.
+- **kb owns the version.** The marketplace is added without a ref: kb pins
+  the index's commit of the day it adds it, and moves it on an update.
+  Update Kitty, index first, as `kb`:
+
+  ```sh
+  sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb ext update kitty
+  ```
+
+  `kb ext outdated kitty` (same prefix) shows what an update would change,
+  without changing anything. The page offers both too, in Settings →
+  Extensions, Kitty's menu ("Check for updates", "Update"); that path is
+  untested on this store, whose page callers are people or nobody.
+- **A person trusts each new rev.** kb runs no installed code until a person
+  approves its digest. After the first deploy, Kitty is installed but
+  skipped until someone trusts it as `kb` (below). After an update, the new
+  rev waits for the same approval while kb keeps running the last approved
+  one. The trust stays across restarts and redeploys.
 - **The agent.** kb's agent (the sidebar, and extensions that ask it, such as
   Kitty's AI entry) runs Claude Code, `pkgs.claude-code` on the unit's PATH,
   as `kb`, under the Claude login in `agentEnvironmentFile`,
@@ -171,8 +187,10 @@ must not do them: the token would enter its transcript):
    sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb ext trust kitty
    ```
 
-   Run it again after a new kitty rev deploys; the unit's log says when:
-   `journalctl -u kb-shared | grep 'not trusted'`.
+   Run it again after every `kb ext update kitty`; the unit's log says when
+   one waits: `journalctl -u kb-shared | grep 'waits for a person'`. The
+   page's "Review code" in Kitty's menu is the same approval; it is untested
+   on this store.
 
 2. Give the agent a Claude login. On any machine where `claude` is signed in
    to the account whose subscription the store should use, run

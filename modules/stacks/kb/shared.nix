@@ -21,13 +21,15 @@
 # GAP [[01M9TSDACB37V2PXH85BJPAMYW]]: tagged devices write as nobody.
 #
 # The store's extensions are declared here too (`marketplaces`,
-# `extensions`): before every start of `kb ui`, `kb-shared-extensions`
-# selects each marketplace at its pinned commit and installs each extension
-# from them, as `kb`, into the store's own lock (/srv/kb/.kb). It writes only
-# when a pin differs from the lock, so an unchanged start is offline. kb
-# never trusts what it installs: a person trusts each extension's digest
-# once, as `kb`, and again after its pin moves (docs/kb-service.md → Group
-# store); until then kb skips it.
+# `extensions`), as present, not at a version: before every start of
+# `kb ui`, `kb-shared-extensions` adds each marketplace the store lacks and
+# installs each extension it lacks, as `kb`, into the store's own lock
+# (/srv/kb/.kb). What is there it leaves alone, at whatever commit kb has
+# it: kb owns versions (`kb ext update`), and the lock is state a redeploy
+# does not touch. An unchanged start is offline. kb never trusts what it
+# installs: a person trusts each extension's digest, as `kb`, after its
+# install and after every update (docs/kb-service.md → Group store); until
+# then kb runs the last approved one, or none.
 #
 # kb's agent (the sidebar, and extensions that ask it, such as Kitty's AI
 # entry) runs Claude Code as `kb`, under the Claude login in the unit's
@@ -40,11 +42,9 @@ let
   socketDir = "/run/${user}";
   stateDir = "/var/lib/${user}";
   identityPath = "kb/identity.json";
-  commit = types.strMatching "[0-9a-f]{40}";
-
-  # Converges the store's extension selection on the declared pins, through
-  # kb's own CLI. Pins only: it never trusts, never removes what a person
-  # added, and never replaces a marketplace of the same name from another
+  # Adds what the store lacks, through kb's own CLI, and nothing else: it
+  # never moves a commit, never trusts, never removes what a person added,
+  # and never replaces a marketplace of the same name from another
   # repository (no --replace), so a conflict fails instead of overwriting.
   extensionsSync = pkgs.writeShellApplication {
     name = "kb-shared-extensions";
@@ -56,28 +56,28 @@ let
     ];
     text = ''
       root=${lib.escapeShellArg cfg.root}
-      kbj() { kb --root "$root" --json "$@" </dev/null; }
       # One kb call's output, or a failure naming it.
       ok() {
         local out
-        out="$(kbj "$@")" || true
+        out="$(kb --root "$root" --json "$@" </dev/null)" || true
         if [ "$(jq -r '.status // empty' <<<"$out" 2>/dev/null)" != succeeded ]; then
           echo "error: kb $*: $(jq -r '.message // .' <<<"$out" 2>/dev/null || printf '%s' "$out")" >&2
           return 1
         fi
         printf '%s' "$out"
       }
+      # Whether the named row is in a listing (stdin).
+      has() { [ "$(jq --arg n "$2" "[$1 | select(.name == \$n)] | length")" != 0 ]; }
 
+      marketplaces="$(ok ext marketplace list)"
       ${lib.concatMapStrings (
         { name, value }:
         ''
-          rev="$(ok ext marketplace list | jq -r --arg n ${lib.escapeShellArg name} \
-            '.output.marketplaces[] | select(.name == $n and .origin == "store") | .selection.locked.rev')"
-          if [ "$rev" != ${value.rev} ]; then
-            echo "marketplace ${name}: selecting ${value.source}@${value.rev} (was ''${rev:-none})"
-            added="$(ok ext marketplace add ${lib.escapeShellArg "${value.source}@${value.rev}"} | jq -r '.output.name')"
+          if ! has '.output.marketplaces[] | select(.origin == "store")' ${lib.escapeShellArg name} <<<"$marketplaces"; then
+            echo "marketplace ${name}: adding ${value}"
+            added="$(ok ext marketplace add ${lib.escapeShellArg value} | jq -r '.output.name')"
             if [ "$added" != ${lib.escapeShellArg name} ]; then
-              echo "error: ${value.source} names itself $added, not ${name}" >&2
+              echo "error: ${value} names itself $added, not ${name}" >&2
               exit 1
             fi
           fi
@@ -86,31 +86,19 @@ let
       # Restore any locked tree missing from kb's cache (offline when none is).
       ok ext install >/dev/null
 
-      ${lib.concatMapStrings (
-        { name, value }:
-        ''
-          installed="$(ok ext list | jq -r --arg n ${lib.escapeShellArg name} \
-            '.output.extensions[] | select(.name == $n and .origin.kind == "install") | .origin.selection.locked.rev')"
-          if [ "$installed" != ${value.rev} ]; then
-            # Checked against the marketplace before anything is written, so a
-            # marketplace pin that moved the entry never installs code nobody
-            # declared.
-            offered="$(ok ext marketplace list | jq -r --arg n ${lib.escapeShellArg name} \
-              '[.output.marketplaces[].entries[] | select(.name == $n) | .source.rev] | join(" ")')"
-            if [ "$offered" != ${value.rev} ]; then
-              echo "error: extension ${name}: declared at ${value.rev}, the marketplaces offer ''${offered:-none}" >&2
-              exit 1
-            fi
-            echo "extension ${name}: installing ${value.rev} (was ''${installed:-none})"
-            ok ext install ${lib.escapeShellArg name} >/dev/null
-          fi
-          if [ "$(ok ext list | jq -r --arg n ${lib.escapeShellArg name} \
-            '.output.extensions[] | select(.name == $n) | .trusted')" != true ]; then
-            echo "extension ${name} is installed but not trusted, so kb skips it; a person trusts it with:"
-            echo "  sudo -u ${user} env HOME=${stateDir} kb --root $root ext trust ${name}"
-          fi
-        ''
-      ) (lib.attrsToList cfg.extensions)}
+      extensions="$(ok ext list)"
+      ${lib.concatMapStrings (name: ''
+        if ! has '.output.extensions[]' ${lib.escapeShellArg name} <<<"$extensions"; then
+          echo "extension ${name}: installing"
+          ok ext install ${lib.escapeShellArg name} >/dev/null
+          extensions="$(ok ext list)"
+        fi
+        if [ "$(jq -r --arg n ${lib.escapeShellArg name} \
+          '.output.extensions[] | select(.name == $n) | .trusted' <<<"$extensions")" != true ]; then
+          echo "extension ${name} waits for a person to trust it (until then kb runs the last approved one, or none):"
+          echo "  sudo -u ${user} env HOME=${stateDir} kb --root $root ext trust ${name}"
+        fi
+      '') cfg.extensions}
     '';
   };
 in
@@ -157,49 +145,31 @@ in
           '';
         };
         marketplaces = mkOption {
-          type = types.attrsOf (
-            types.submodule {
-              options = {
-                source = mkOption {
-                  type = types.strMatching "github:[^@[:space:]]+";
-                  example = "github:popemkt/kb-extensions";
-                  description = "The marketplace's GitHub source, without a ref.";
-                };
-                rev = mkOption {
-                  type = commit;
-                  description = "The full commit of the marketplace's index the store selects.";
-                };
-              };
-            }
-          );
+          type = types.attrsOf (types.strMatching "github:[^@[:space:]]+");
           default = { };
+          example = {
+            kb = "github:popemkt/kb-extensions";
+          };
           description = ''
             Extension marketplaces (kb-marketplace.json indexes) the store
-            selects in its own scope, each by the name its index gives
-            itself, at a pinned commit. A marketplace named `kb` overrides
-            the one kb's build ships for this store.
+            has in its own scope, each by the name its index gives itself,
+            from its GitHub source without a ref: kb pins the index's commit
+            when it adds it, and `kb ext update` moves it. One the store
+            lacks is added before the next start; one it has is left as it
+            is. A marketplace named `kb` overrides the one kb's build ships
+            for this store.
           '';
         };
         extensions = mkOption {
-          type = types.attrsOf (
-            types.submodule {
-              options.rev = mkOption {
-                type = commit;
-                description = ''
-                  The commit the extension is installed at: the one its
-                  marketplace entry, at the marketplace's pin, names. It is
-                  checked, never chosen: a marketplace pin that moves the
-                  entry fails until this moves with it, so the code people
-                  trust is the code declared here.
-                '';
-              };
-            }
-          );
-          default = { };
+          type = types.listOf (types.strMatching "[a-z0-9][a-z0-9.-]*");
+          default = [ ];
+          example = [ "kitty" ];
           description = ''
-            Extensions the store installs by name from `marketplaces`, into
-            its own lock. Installing never trusts: each runs once a person
-            has trusted its digest as `kb`.
+            Extensions the store has, installed by name from its
+            marketplaces into its own lock when it lacks them, and otherwise
+            left at whatever commit kb has them (`kb ext update` moves it).
+            Installing never trusts: each runs once a person has trusted its
+            digest as `kb`.
           '';
         };
         agentEnvironmentFile = mkOption {
@@ -274,7 +244,8 @@ in
     systemd.services.kb-shared = {
       description = "kb group store ${cfg.root}, as svc:${cfg.serviceName}";
       wantedBy = [ "multi-user.target" ];
-      # The network: the extension step fetches from GitHub when a pin moved.
+      # The network: the extension step fetches from GitHub when the store
+      # lacks a declared marketplace or extension, or a tree in kb's cache.
       wants = [ "network-online.target" ];
       after = [
         "systemd-tmpfiles-setup.service"
@@ -300,11 +271,11 @@ in
         User = user;
         Group = user;
         EnvironmentFile = "-${cfg.agentEnvironmentFile}";
-        # Before kb ui opens the store, so nothing else writes it meanwhile;
-        # a pin change restarts the unit, and so reruns it. Its failure (no
-        # network, a pin that does not match) is logged and never keeps the
-        # store from starting ("-"); its bound keeps a hung fetch inside the
-        # unit's start timeout.
+        # Before kb ui opens the store, so nothing else writes it meanwhile.
+        # Its failure (no network, a marketplace name taken by another
+        # repository) is logged and never keeps the store from starting
+        # ("-"); its bound keeps a hung fetch inside the unit's start
+        # timeout.
         ExecStartPre = "-${pkgs.coreutils}/bin/timeout 120 ${lib.getExe extensionsSync}";
         TimeoutStartSec = 180;
         ExecStart = lib.escapeShellArgs [

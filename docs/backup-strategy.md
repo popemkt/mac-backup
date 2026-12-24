@@ -258,8 +258,10 @@ The kb store popemkt and bytetum share on shared-server
 `/srv/kb/.kb`, owned by the system account `kb`. Decision: **state, backed
 up off the machine**, like the personal home stores there; nothing copies it
 yet. It is everything both people wrote to it, so losing the disk loses it
-all. The store's extension selection is part of it (`.kb/extensions.lock.json`),
-and also declared in Nix. `/var/lib/kb` holds only kb's per-user data for
+all. The store's extension selection is part of it (`.kb/extensions.lock.json`):
+which marketplaces and extensions it has, and at which commits. Nix declares
+only that they are present, so a lost lock comes back at each one's latest
+commit, untrusted. `/var/lib/kb` holds only kb's per-user data for
 that account, none of it worth a backup: its own home store, which lists the
 one root, rebuilt on the next start; the extension cache, restored from the
 store's lock on the next start; the trust ledger, which a person rebuilds by
