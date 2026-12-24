@@ -61,13 +61,13 @@
     },
 
     // popemkt and bytetum reach their group kb store on the shared server
-    // (my.stacks.kb.shared). kb itself names the same two logins
-    // (/etc/kb/identity.json) and refuses any other untagged login; a tagged
-    // device carries no login and kb serves it as nobody.
-    // GAP [[01M9TSDACB37V2PXH85BJPAMYW]]: the wildcard grant below still
-    // admits every tagged device, which kb serves as nobody.
+    // (my.stacks.kb.shared) from their own devices, popemkt's tagged Macs
+    // included: exactly their logins and tags in configs/tailscale/people.nix
+    // (scripts/check-tailscale-policy.sh checks it). Its identity proxy names
+    // a tagged device by that table and refuses one it cannot name, and kb
+    // refuses any other login, so the wildcard grant below admits no one else.
     {
-      "src": ["hoangng71299@gmail.com", "bytetum@github"],
+      "src": ["hoangng71299@gmail.com", "tag:personal-device", "bytetum@github"],
       "dst": ["svc:kb-shared"],
       "ip": ["tcp:443"],
     },

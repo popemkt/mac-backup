@@ -13,7 +13,11 @@
 #     grant does not count: it is kept only until the tightening pass in
 #     docs/tailscale.md removes it), and
 #   - an `autoApprovers.services` entry listing one of its host's tags, so the
-#     host's advertisement is approved without the admin console.
+#     host's advertisement is approved without the admin console, and
+#   - when the Service names its people (my.stacks.vpn.services.<name>.audience,
+#     `grantSources` here), grants whose sources are exactly those people's
+#     logins and tags from the people table (configs/tailscale/people.nix):
+#     no fewer, so each of their devices gets in, and no more.
 #
 # A host publishes a node-level entry on the internet with
 # my.stacks.vpn.nodeServe.<name>.funnel; the flake gathers those into
@@ -119,7 +123,13 @@ check() {
                "\($s.name) (declared by \($s.host)): the host records no tags in my.stacks.vpn.tags, so no auto-approver can match it"
              else
                "\($s.name) (declared by \($s.host), tags \($s.tags | join(", "))): autoApprovers.services lists none of those tags"
-             end)
+             end),
+          (if $s.grantSources == null then empty else
+             ([$policy.grants // [] | .[] | select((.dst // []) | index($s.name) != null) | .src // [] | .[]] | unique) as $src
+             | if $src == $s.grantSources then empty else
+                 "\($s.name) (declared by \($s.host)): its grants admit \($src | join(", ")), but its people (my.stacks.vpn.people) are \($s.grantSources | join(", "))"
+               end
+           end)
       '
     } | sort -u
   )"

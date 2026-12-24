@@ -143,29 +143,25 @@ in
 
       dashboard = {
         enable = mkEnableOption "the Beszel dashboard (hub and this host's agent)";
-        login = mkOption {
-          type = types.strMatching "[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+";
-          example = "someone@example.com";
+        viewer = mkOption {
+          type = types.str;
+          example = "popemkt";
           description = ''
-            The Tailscale login that may view the dashboard: Beszel's one
-            user. The hub's identity proxy lets through only the devices
-            tailscaled says are signed in as this login (and those with an
-            `ownerTags` tag) and refuses everything else. Beszel
-            needs it to be an email address, so a GitHub login
+            The person (a name in my.stacks.vpn.people) who may view the
+            dashboard: Beszel's one user, as their login. The hub's identity
+            proxy (my.stacks.vpn.identityProxies) lets through only their
+            devices, untagged ones signed in as their login and those
+            carrying one of their tags, and refuses everything else. Beszel
+            needs the login to be an email address, so a GitHub login
             (`name@github`) cannot be the viewer.
           '';
         };
-        ownerTags = mkOption {
-          type = types.listOf (types.strMatching "tag:[A-Za-z0-9-]+");
-          default = [ ];
-          example = [ "tag:personal-device" ];
-          description = ''
-            Tags whose devices view the dashboard as `login`. A tagged
-            device carries no login of its own, so without this it sees
-            nothing. Only tags that mark the owner's own machines belong
-            here: whoever can tag a device with one can view the dashboard
-            from it.
-          '';
+        login = mkOption {
+          type = types.str;
+          readOnly = true;
+          default = config.my.stacks.vpn.people.${cfg.dashboard.viewer}.login or "";
+          defaultText = lib.literalExpression "my.stacks.vpn.people.<viewer>.login";
+          description = "The viewer's login, Beszel's one user.";
         };
         service = mkOption {
           type = types.str;
@@ -194,6 +190,16 @@ in
     {
       assertion = (cfg.alerts.enable || cfg.dashboard.enable) -> cfg.enable;
       message = "my.stacks.monitoring components need my.stacks.monitoring.enable.";
+    }
+    {
+      assertion = cfg.dashboard.enable -> config.my.stacks.vpn.people ? ${cfg.dashboard.viewer};
+      message = "my.stacks.monitoring.dashboard.viewer (${cfg.dashboard.viewer}) is not in my.stacks.vpn.people.";
+    }
+    {
+      assertion =
+        cfg.dashboard.enable
+        -> builtins.match "[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+" cfg.dashboard.login != null;
+      message = "my.stacks.monitoring.dashboard.viewer's login (${cfg.dashboard.login}) is not an email address, which Beszel needs.";
     }
   ];
 }
