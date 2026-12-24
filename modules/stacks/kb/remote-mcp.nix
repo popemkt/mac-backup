@@ -57,14 +57,16 @@ let
   );
   # What must not be there: every other socket directory my.services
   # creates (other stores' UIs and capture listeners, bb, …), the group
-  # store's (`shared`, a unit of its own), tailscaled's, D-Bus, people's
-  # runtime directories, /etc and /root.
+  # store's (`shared`, a unit of its own), every identity proxy's
+  # (my.stacks.vpn.identityProxies), tailscaled's, D-Bus, people's runtime
+  # directories, /etc and /root.
   absent = lib.unique (
     lib.filter (dir: dir != socketDir) (
       map (app: dirOf app.socket) (
         lib.filter (app: app.socket != null) (lib.attrValues config.my.services)
       )
       ++ lib.optional kb.shared.enable (dirOf kb.shared.socket)
+      ++ map (proxy: dirOf proxy.socket) (lib.attrValues (config.my.stacks.vpn.identityProxies or { }))
     )
     ++ [
       "/run/tailscale"

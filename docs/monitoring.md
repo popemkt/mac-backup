@@ -17,8 +17,8 @@ my.stacks.monitoring = {
   alerts.enable = true;
   dashboard = {
     enable = true;
-    login = "hoangng71299@gmail.com";
-    ownerTags = [ "tag:personal-device" ];
+    # A person in the tailnet's people table (configs/tailscale/people.nix).
+    viewer = "popemkt";
   };
 };
 ```
@@ -87,8 +87,8 @@ How it works:
 
 Open `https://beszel-shared-server.<tailnet-domain>` from one of popemkt's
 devices: one signed in to Tailscale as `hoangng71299@gmail.com` (the phone,
-an untagged laptop) or one of his Macs, tagged `tag:personal-device`
-(`dashboard.ownerTags`). It shows CPU, memory, disks, network, temperatures
+an untagged laptop) or one of his Macs, tagged `tag:personal-device`, a tag
+the people table (`configs/tailscale/people.nix`) lists as his. It shows CPU, memory, disks, network, temperatures
 and the systemd units of shared-server, with history.
 
 Anyone else sees nothing: another member's login, a machine with any other
@@ -101,16 +101,18 @@ caller with tailscaled:
   `X-Forwarded-For`, after dropping any `X-Forwarded-For` the caller sent
   (and every `Tailscale-User-*` header); it sends no login for a tagged
   device.
-- The proxy (`modules/stacks/monitoring/identity-proxy`, Go, standard
-  library only) asks `tailscale whois` about that one address, on every
-  request (nothing is cached). It relays the request only if the device is
-  signed in as `dashboard.login` or carries a tag in `ownerTags`: it drops
-  every `Tailscale-*` header the request carries and sets
-  `Tailscale-User-Login: <dashboard.login>`, which Beszel trusts. Anything
-  else gets 403 from the proxy and never reaches Beszel: another login,
-  another tag, an address tailscaled does not know, a whois that fails or
-  takes over 5 s, a Funnel request, or an `X-Forwarded-For` that is not
-  exactly one address.
+- The proxy (the vpn stack's identity proxy,
+  `modules/stacks/vpn/identity-proxy`, Go, standard library only; the
+  group kb store has one too) asks `tailscale whois` about that one address,
+  on every request (nothing is cached here). It names the person from the
+  people table, an untagged device by its login and a tagged one by the
+  person who owns one of its tags, and relays the request only if that is
+  the viewer (`allow`): it drops every `Tailscale-*` header the request
+  carries and sets `Tailscale-User-Login: <their login>`, which Beszel
+  trusts. Anything else gets 403 from the proxy and never reaches Beszel:
+  another person, a login or tag the table does not name, an address
+  tailscaled does not know, a whois that fails or takes over 5 s, a Funnel
+  request, or an `X-Forwarded-For` that is not exactly one address.
 - Refusing in the proxy, not leaving it to Beszel, matters: Beszel also
   accepts the session token its web UI keeps, with no header. So a Mac
   that loses its tag loses the dashboard at its next request, whatever
@@ -131,10 +133,10 @@ tailscaled (svc:beszel-shared-server, HTTPS)
 The hub has a network namespace of its own, so its port is not on the host's
 loopback, where any account could reach it and forge the header; only root
 (tailscaled) can open the proxy's socket and so name the caller's address.
-Whoever can put a tag in `ownerTags` on a machine (a tailnet admin, the
+Whoever can put one of the viewer's tags on a machine (a tailnet admin, the
 policy's `tagOwners`) can view the dashboard from it. Password
-sign-in is off (`DISABLE_PASSWORD_AUTH`); the one user, `dashboard.login`, is
-created on the hub's first start only, so a later change of `login` takes
+sign-in is off (`DISABLE_PASSWORD_AUTH`); the one user, the viewer's login, is
+created on the hub's first start only, so a later change of viewer takes
 effect after `sudo systemctl stop beszel-hub` and removing its state (below).
 Beszel needs that login to be an email
 address, so a GitHub login (`bytetum@github`) cannot be added as a viewer.

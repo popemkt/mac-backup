@@ -85,7 +85,6 @@ auto-approver for `svc:kb-capture-bytetum`).
 
 ### Group store
 
-<!-- GAP [[01M9TSDACB37V2PXH85BJPAMYW]]: tagged devices write to the group store as nobody. -->
 <!-- GAP [[01M9TSC3VDJ269P6JRM862CWCW]]: the group store has no backup. -->
 Beside the two personal stores, shared-server serves one store popemkt and
 bytetum use together: `my.stacks.kb.shared` in
@@ -101,22 +100,43 @@ pinned release; no stable tag has it yet).
 - **Where.** `svc:kb-shared`, `https://kb-shared.<tailnet>`, the Service
   `serviceName` names; its origin is the UI's `--public-origin`. Never
   Funnel: kb refuses a request Funnel forwards.
-- **Who is who.** `kb ui --identity-config /etc/kb/identity.json`, generated
-  from `people`: one `tailscale` provider naming `hoangng71299@gmail.com`
-  and `bytetum@github`, the logins as the tailnet policy spells them. kb
-  reads the Service's `Tailscale-User-Login` and records every write as that
-  person (`tailscale:<login>`). Any other untagged login is refused with
-  403, page or program; there is never a `"*"`. The policy's grant for
-  `svc:kb-shared` names the same two logins: change both together. A changed
-  `people` restarts the unit (an open tab keeps the person it opened as
-  until then).
-- **Tagged devices are nobody.** A tagged device carries no login, so kb
-  serves it as nobody: the page works and writes, unattributed. That covers
-  popemkt's Macs (`tag:personal-device`), and, while the policy's wildcard
-  grant stays ([tailscale.md](tailscale.md#current-compatibility-grant)),
-  every tagged machine on the tailnet, this host's own programs through the
-  Service included. `people` only refuses untagged logins that are not
-  listed. Use the store from an untagged device to be recorded as yourself.
+- **Who is who.** The Service's requests go through an identity proxy
+  first (`modules/stacks/kb/shared-identity.nix`, the vpn stack's
+  `identityProxies`): tailscaled → `/run/kb-shared-proxy/kb.sock` (root's
+  alone) → the proxy, as `kb` → kb's socket. The proxy asks
+  `tailscale whois` who the caller is and names the person from the
+  tailnet's people table, `configs/tailscale/people.nix`: an untagged device
+  by its login, a tagged one by the person who owns one of its tags
+  (popemkt's Macs, `tag:personal-device`, are popemkt). It drops every
+  Tailscale-* header the request carries and sets the login, name and
+  picture itself, so a person is `tailscale:<login>` from every device. A
+  device it cannot name gets 403 from it: a tag nobody owns (shared-server's
+  own programs included), tags of two people, an unknown address, a failed
+  or slow whois, a Funnel request. kb then decides who is a person here:
+  `kb ui --identity-config /etc/kb/identity.json`, generated from `people`
+  (`[ "popemkt" "bytetum" ]`, names in the table), lists their logins, and
+  kb refuses any other login with 403, page or program; there is never a
+  `"*"`. A changed `people` restarts the unit (an open tab keeps the person
+  it opened as until then).
+- **Adding a person or a tag.** A person: an entry in
+  `configs/tailscale/people.nix` (login, tags), their name in `people`, and
+  their login and tags in the `svc:kb-shared` grant of
+  `configs/tailscale/policy.hujson`. A tag for someone's devices: under
+  their entry, on the device in the admin console, and in the grant.
+  `scripts/check-tailscale-policy.sh` fails until the grant admits exactly
+  the people's logins and tags. The proxy keeps a whois answer for 5 s (each
+  `tailscale whois` is a process of about 35 ms, and the page makes many
+  requests at once), so a device that loses its tag keeps its person that
+  long, and an open tab until its WebSocket closes.
+- **Checking the proxy.** `systemctl status kb-shared-proxy.socket
+  kb-shared-proxy`; `/run/kb-shared-proxy` and its `kb.sock` are root's
+  (0700, 0600). `journalctl -u kb-shared-proxy` says why each request was
+  refused (`refused: 100.x.y.z: tags [tag:orca-host] are 0 people's`). As
+  root, a request with a device's address (`tailscale status`) shows what
+  that device gets: `sudo curl -s -w '%{http_code}\n' --unix-socket
+  /run/kb-shared-proxy/kb.sock -H 'Host: kb-shared.<tailnet>' -H
+  'X-Forwarded-For: <address>' http://localhost/api/identity` is 200 for a
+  person's device and 403 for shared-server's own address.
 - **The CLI.** Only `kb` can reach the socket, so a person on the host runs
   the CLI as it: `sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb …`.
   Those writes are a program's, recorded as no person.
@@ -144,7 +164,8 @@ pinned release; no stable tag has it yet).
   `kb ext outdated kitty` (same prefix) shows what an update would change,
   without changing anything. The page offers both too, in Settings →
   Extensions, Kitty's menu ("Check for updates", "Update"); that path is
-  untested on this store, whose page callers are people or nobody.
+  untested on this store, where every page caller is a person the proxy
+  named.
 - **A person trusts each new rev.** kb runs no installed code until a person
   approves its digest. After the first deploy, Kitty is installed but
   skipped until someone trusts it as `kb` (below). After an update, the new
@@ -211,9 +232,16 @@ Then check Kitty and the agent:
 journalctl -u kb-shared -b | grep -E 'marketplace|extension'   # the step's log
 sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb --json ext list \
   | jq '.output.extensions[] | select(.name == "kitty") | {trusted, enabled, rev: .origin.selection.locked.rev}'
-# The agent answers (an error naming the login means step 2 is missing):
+# The agent answers (an error naming the login means step 2 is missing).
+# Straight to kb, past the proxy: root can open kb's socket, and the call
+# is a program's, as no person.
 sudo curl -s --unix-socket /run/kb/kb.sock -H 'Host: kb-shared.taild98079.ts.net' \
   -H 'content-type: application/json' http://localhost/api/action \
+  -d '{"id":"ext.agent.complete","input":{"message":"Reply with the word ok."}}'
+# The same through the proxy, as the person who owns a device (its address
+# from `tailscale status`), the way a page's call arrives:
+sudo curl -s --unix-socket /run/kb-shared-proxy/kb.sock -H 'Host: kb-shared.taild98079.ts.net' \
+  -H 'X-Forwarded-For: <address>' -H 'content-type: application/json' http://localhost/api/action \
   -d '{"id":"ext.agent.complete","input":{"message":"Reply with the word ok."}}'
 ```
 

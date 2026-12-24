@@ -33,6 +33,47 @@ in
         };
         description = "Known Tailscale device names and stable IPv4 addresses.";
       };
+      people = mkOption {
+        default = { };
+        description = ''
+          The tailnet's people, by name: each one's login and the tags whose
+          devices are theirs. Defined once, for every host, from
+          configs/tailscale/people.nix, the one place a person's Tailscale
+          identity is edited (a test replaces it with lib.mkForce). The identity proxy (`identityProxies`, NixOS) names the
+          person behind a request from it, a tagged device included, and a
+          Service's `audience` names people from it.
+        '';
+        type = types.attrsOf (
+          types.submodule (
+            { name, ... }:
+            {
+              options = {
+                login = mkOption {
+                  type = types.strMatching "[^*@[:space:],]+@[^*@[:space:],]+";
+                  example = "ana@github";
+                  description = "The person's Tailscale login, as the tailnet policy spells it.";
+                };
+                tags = mkOption {
+                  type = types.listOf (types.strMatching "tag:[A-Za-z0-9-]+");
+                  default = [ ];
+                  example = [ "tag:personal-device" ];
+                  description = ''
+                    Tags whose devices are this person's: a request from a
+                    device carrying one is theirs. Only tags that mark their
+                    own machines: whoever can tag a device with one acts as
+                    them from it.
+                  '';
+                };
+                name = mkOption {
+                  type = types.str;
+                  default = name;
+                  description = "The name the person goes by on every device.";
+                };
+              };
+            }
+          )
+        );
+      };
       tags = mkOption {
         type = types.listOf (types.strMatching "tag:[a-z0-9][a-z0-9-]*");
         default = [ ];
@@ -191,6 +232,18 @@ in
                   description = "Protocol exposed by Tailscale on the service's TailVIP.";
                 };
 
+                audience = mkOption {
+                  type = types.nullOr (types.listOf types.str);
+                  default = null;
+                  example = [ "popemkt" ];
+                  description = ''
+                    The people (names in `people`) the Service is for. When
+                    set, its grants in configs/tailscale/policy.hujson must
+                    admit exactly their logins and tags
+                    (scripts/check-tailscale-policy.sh).
+                  '';
+                };
+
                 advertised = mkOption {
                   type = types.bool;
                   default = true;
@@ -221,4 +274,36 @@ in
       };
     };
   };
+
+  config.my.stacks.vpn.people = import ../../../configs/tailscale/people.nix;
+
+  config.assertions =
+    let
+      people = lib.attrValues cfg.people;
+      twice = values: lib.unique (lib.filter (v: lib.count (w: w == v) values > 1) values);
+      logins = twice (map (p: p.login) people);
+      tags = twice (lib.concatMap (p: p.tags) people);
+      unknown = lib.concatLists (
+        lib.mapAttrsToList (
+          service: s:
+          map (p: "${service}: ${p}") (
+            lib.filter (p: !(cfg.people ? ${p})) (if s.audience == null then [ ] else s.audience)
+          )
+        ) cfg.services
+      );
+    in
+    [
+      {
+        assertion = logins == [ ];
+        message = "my.stacks.vpn.people: two people share the login ${toString logins}.";
+      }
+      {
+        assertion = tags == [ ];
+        message = "my.stacks.vpn.people: two people share the tag ${toString tags}; a tag is one person's.";
+      }
+      {
+        assertion = unknown == [ ];
+        message = "my.stacks.vpn.services.*.audience names people not in my.stacks.vpn.people: ${toString unknown}.";
+      }
+    ];
 }
