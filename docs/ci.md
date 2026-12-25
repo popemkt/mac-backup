@@ -1,12 +1,13 @@
 # CI
 
 One workflow gates this repo, one moves the `deploy` branch shared-server
-applies, and the rest maintain it.
+applies, one starts again what GitHub never ran, and the rest maintain it.
 
 | Workflow | Trigger | What it answers |
 |---|---|---|
 | `validate.yml` | PR, push to `main`, after a bot merge (`scripts/merge-update-pr`), manual | Is the repo green? |
 | `deploy.yml` | a gating workflow finishing on `main`, a bot-started Validate passing, hourly, manual | Which `main` commit may shared-server run? |
+| `rerun.yml` | a workflow with a macOS job finishing red, a bot-started Validate with a cancelled job, manual | Did GitHub ever run what failed? |
 | `update-github-sources.yml` | schedule / manual | Are the GitHub release pins current? |
 | `tailscale-policy.yml` | PRs changing the policy | Is the Tailscale ACL valid? |
 | `tailscale-reconcile.yml` | push to `main` that can change Tailscale state, manual | Does the tailnet match the current `main` (Services, then policy)? |
@@ -40,6 +41,25 @@ has settled successfully; shared-server applies `deploy` by
 itself. It gates nothing on a PR and never forces the branch. The rules, the
 agent on the host, and how to pause it:
 [deploys.md](deploys.md).
+
+## Lost jobs
+
+GitHub does not always have a macOS runner to give. A job none takes within
+15 minutes is cancelled without a runner or a step, and its run fails with
+nothing in it broken; after a bot merge that also stops `deploy`, and with it
+shared-server. `rerun.yml` starts such a run's lost jobs again, up to four
+tries in all, and keeps the results of those that passed. It leaves a run
+alone when any job of it ran and did not pass, when its branch has moved on,
+or when it was cancelled by a person or a newer push. That decision is
+[`bin/ci-rerun`](https://github.com/popemkt/kb/blob/main/bin/ci-rerun) in
+popemkt/kb, which meets the same shortage: `rerun.yml` runs it from there at a
+pinned commit, so a change to it arrives by moving the pin.
+
+A workflow with a macOS job is listed in `rerun.yml`
+(`deploy-gate-check` fails when one is not). GitHub announces the end of no
+run its own token started, so a Validate started after a bot merge starts
+`rerun.yml` itself ([deploys.md → The gate](deploys.md#the-gate)). To look at
+a run by hand: `gh workflow run rerun.yml -f after-run=<run id>`.
 
 ## Pre-commit: the same questions, one commit earlier
 
