@@ -129,15 +129,28 @@ if grep -q 'action: apply' "$policy_yml"; then
 fi
 [[ "$(yq -r '.on.workflow_run.workflows | sort | join(",")' "$workflows/deploy.yml")" == "$(yq -r '.name' "$reconcile_yml"),Validate" ]] ||
   fail "deploy.yml must run after Validate and the reconcile workflow"
-# A Validate a bot started emits no workflow_run: once every other job of it
-# passed it starts the gate itself, and the gate waits for that run to end
+# A Validate a bot started emits no workflow_run, so it starts the workflows
+# that wait for one itself, once every other job of it ended: the gate when
+# they passed, rerun.yml when one was cancelled. Each waits for that run to end
 # before it reads it.
+rerun_yml="$workflows/rerun.yml"
+announce="$(yq -o=json '.jobs["announce-end"]' "$workflows/validate.yml")"
+announce_step() { jq -r --arg f "$1" '.steps[] | select(.run | contains("gh workflow run " + $f)) | .if + " " + .run' <<<"$announce"; }
 # shellcheck disable=SC2016 # GitHub expressions, matched literally
-[[ "$(yq -r '((.jobs | keys) - ["start-deploy-gate"] | sort | join(",")) == (.jobs["start-deploy-gate"].needs | sort | join(","))' "$workflows/validate.yml")" == true &&
-  "$(yq -r '.jobs["start-deploy-gate"].if' "$workflows/validate.yml")" == *"github.event_name == 'workflow_dispatch'"*"github.triggering_actor == 'github-actions[bot]'"* &&
-  "$(yq -r '.jobs["start-deploy-gate"].steps[-1].run' "$workflows/validate.yml")" == *'gh workflow run deploy.yml'*'after-run="$RUN"'* &&
+[[ "$(yq -r '((.jobs | keys) - ["announce-end"] | sort | join(",")) == (.jobs["announce-end"].needs | sort | join(","))' "$workflows/validate.yml")" == true &&
+  "$(jq -r .if <<<"$announce")" == "always() && github.event_name == 'workflow_dispatch'"*"github.actor == 'github-actions[bot]'"* &&
+  "$(announce_step deploy.yml)" == *"!contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')"*'after-run="$RUN"'* &&
   "$(yq -r '.jobs.advance.steps[] | select(.if == "inputs.after-run != '"''"'") | .run' "$workflows/deploy.yml")" == *'gh run watch "$RUN"'* ]] ||
   fail "a bot-started Validate must start deploy.yml, which waits for that run first"
+# shellcheck disable=SC2016 # GitHub expressions, matched literally
+[[ "$(announce_step rerun.yml)" == "contains(needs.*.result, 'cancelled') "*'after-run="$RUN"'* &&
+  "$(yq -r '.jobs.rerun.steps[-2].run' "$rerun_yml")" == *'gh run watch "$RUN"'* &&
+  "$(yq -r '.jobs.rerun.steps[-1].run' "$rerun_yml")" == 'bin/ci-rerun "$RUN"' ]] ||
+  fail "a bot-started Validate must start rerun.yml, which waits for that run first"
+# Every workflow that asks for a macOS runner has its lost jobs started again.
+macos="$(for f in "$workflows"/*.yml; do yq -r 'select([.jobs[]."runs-on"] | join(" ") | test("macos")) | .name' "$f"; done | sort | paste -sd, -)"
+[[ -n "$macos" && "$macos" == "$(yq -r '.on.workflow_run.workflows | sort | join(",")' "$rerun_yml")" ]] ||
+  fail "rerun.yml must watch every workflow with a macOS job ($macos)"
 
 # 1. No deploy branch yet: created at the newest green commit.
 a="$(commit a)"
