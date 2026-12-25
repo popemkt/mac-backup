@@ -85,23 +85,31 @@ jobs:
 
   # GitHub announces no run its own token started, so a Validate that
   # scripts/merge-update-pr started after a bot merge ends without the
-  # workflow_run that starts the deploy gate, and the bot's commit would wait
-  # for the gate's hourly schedule, which GitHub runs about every 9 hours
-  # (median gap, 2026-11-26 to 12-11). This run starts the gate itself, on
-  # green only, and the gate waits for this run to end before it reads it
-  # (docs/deploys.md → The gate). A dispatch is the one event that token
-  # may start a workflow with.
-  start-deploy-gate:
+  # workflow_run that deploy.yml and rerun.yml start on. This run starts them
+  # itself: the deploy gate when it passed (else the bot's commit would wait
+  # for the gate's hourly schedule, which GitHub runs about every 9 hours;
+  # median gap, 2026-11-26 to 12-11), and rerun.yml when a job was cancelled,
+  # which is what GitHub does to one it finds no runner for. Both wait for
+  # this run to end before they read it (docs/deploys.md → The gate,
+  # docs/ci.md → Lost jobs). A dispatch is the one event that token may start
+  # a workflow with. The actor is who started the run first: one a person
+  # started again is announced no more than before.
+  announce-end:
     needs: [nix, kb-data]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.triggering_actor == 'github-actions[bot]'
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN: ${{ github.run_id }}
     steps:
+      - name: Start the rerun of lost jobs after this run
+        if: contains(needs.*.result, 'cancelled')
+        run: gh workflow run rerun.yml --repo "$REPO" --ref main -f after-run="$RUN"
+
       - name: Start the deploy gate after this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN: ${{ github.run_id }}
+        if: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
         run: gh workflow run deploy.yml --repo "$REPO" --ref main -f after-run="$RUN"
