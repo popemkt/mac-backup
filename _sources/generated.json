@@ -123,11 +123,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-HfuRUYWR4i1LeywX87Hb29Rs9f6KCQ69pCewReqbndA=",
+            "sha256": "sha256-s9J9CqybaI2SioABqtDmEIJGMh5KGKRVkY57zvY+XuQ=",
             "type": "url",
-            "url": "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261225172907/kb-0.3.1-nightly.20261225172907.tar.gz"
+            "url": "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261225181003/kb-0.3.1-nightly.20261225181003.tar.gz"
         },
-        "version": "0.3.1-nightly.20261225172907"
+        "version": "0.3.1-nightly.20261225181003"
     },
     "logseq": {
         "cargoLock": null,
