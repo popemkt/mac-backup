@@ -121,6 +121,14 @@ pkgs.testers.runNixOSTest {
         stacks = {
           vpn = {
             tailnetDomain = "example.ts.net";
+            # The test's own people table: the owner, whose Macs carry
+            # tag:personal-device.
+            people = lib.mkForce {
+              owner = {
+                inherit login;
+                tags = [ "tag:personal-device" ];
+              };
+            };
             # The MCP edge's entry, as it declares one: through Funnel, at
             # its public paths only.
             nodeServe.mcp-edge = {
@@ -141,8 +149,7 @@ pkgs.testers.runNixOSTest {
             };
             dashboard = {
               enable = true;
-              inherit login;
-              ownerTags = [ "tag:personal-device" ];
+              viewer = "owner";
             };
           };
         };

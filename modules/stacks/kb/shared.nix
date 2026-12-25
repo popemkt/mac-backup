@@ -14,11 +14,12 @@
 # (`--identity-config`, kb docs/identity-providers.md). Every write records
 # which of them made it.
 #
-# A tagged device (popemkt's Macs, any program on this host through the
-# Service) carries no login, so kb serves it as nobody: its writes are
-# admitted and recorded without a person. Who may reach the Service at all
-# is the tailnet's grants (configs/tailscale/policy.hujson), not kb.
-# GAP [[01M9TSDACB37V2PXH85BJPAMYW]]: tagged devices write as nobody.
+# The Service's requests reach kb through the identity proxy
+# (./shared-identity.nix, my.stacks.vpn.identityProxies), which names the
+# person from the tailnet's people table (my.stacks.vpn.people), a tagged
+# device by the person who owns its tag, and refuses a device it cannot name
+# (shared-server's own programs included). Who may reach the Service at all
+# is the tailnet's grants (configs/tailscale/policy.hujson).
 #
 # kb's agent sidebar runs the Claude CLI it finds on PATH, under the unit
 # user's own Claude login ($HOME/.claude). `kb` has neither, so the sidebar
@@ -62,16 +63,17 @@ in
           '';
         };
         people = mkOption {
-          # Explicit logins only: never "*", which would admit every login
-          # the tailnet lets reach the Service.
-          type = types.nonEmptyListOf (types.strMatching "[^*@[:space:]]+@[^*@[:space:]]+");
+          # People by name, so their logins are listed once (never "*",
+          # which would admit every login the tailnet lets reach the Service).
+          type = types.nonEmptyListOf types.str;
           example = [
-            "ana@github"
-            "bo@example.com"
+            "ana"
+            "bo"
           ];
           description = ''
-            The Tailscale logins (as the policy spells them) that are people
-            here, each as themselves (/etc/kb/identity.json). kb refuses any
+            The people (names in my.stacks.vpn.people) the store is for,
+            whose logins kb takes as people here (/etc/kb/identity.json),
+            from their untagged and tagged devices alike. kb refuses any
             other login; the Service's grant names the same ones.
           '';
         };
@@ -96,6 +98,12 @@ in
         assertion = vpn.enable;
         message = "my.stacks.kb.shared is published as a Tailscale Service: it needs my.stacks.vpn.enable.";
       }
+      {
+        assertion = lib.all (p: vpn.people ? ${p}) cfg.people;
+        message = "my.stacks.kb.shared.people names people not in my.stacks.vpn.people: ${
+          toString (lib.filter (p: !(vpn.people ? ${p})) cfg.people)
+        }.";
+      }
     ];
 
     users.users.${user} = {
@@ -118,7 +126,7 @@ in
       providers = [
         {
           kind = "tailscale";
-          inherit (cfg) people;
+          people = map (p: vpn.people.${p}.login or p) cfg.people;
         }
       ];
     };
@@ -156,8 +164,8 @@ in
         ];
         # The socket's directory is kb's alone, 0700, and the socket 0600
         # (kb refuses a directory others can write), so only kb and root
-        # (tailscaled) can connect: the Service is the one way in, which is
-        # what lets kb believe its login header.
+        # can connect: the identity proxy, as kb, is the one way in, which
+        # is what lets kb believe its login header.
         RuntimeDirectory = baseNameOf socketDir;
         RuntimeDirectoryMode = "0700";
         UMask = "0077";
@@ -173,8 +181,7 @@ in
       };
     };
 
-    # Published on the tailnet only; never Funnel (kb refuses a Funnel
-    # request anyway).
-    my.stacks.vpn.services.${cfg.serviceName}.target = "unix:${cfg.socket}";
+    # Published on the tailnet only, through the identity proxy
+    # (./shared-identity.nix); never Funnel (both refuse a Funnel request).
   };
 }

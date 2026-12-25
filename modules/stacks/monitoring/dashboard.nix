@@ -9,18 +9,21 @@
 # read-only, on the tailnet only (docs/monitoring.md → Dashboard).
 #
 #   tailscaled (svc:<service>, HTTPS) → /run/beszel-hub-proxy/beszel.sock
-#   (root-only) → beszel-hub-proxy (./identity-proxy) → 127.0.0.1:<port> in
+#   (root-only) → beszel-hub-proxy (the vpn stack's identity proxy,
+#   my.stacks.vpn.identityProxies) → 127.0.0.1:<port> in
 #   the hub's own network namespace → beszel-hub ─ SSH over
 #   /run/beszel-agent/beszel.sock → beszel-agent (host network, reads the
 #   machine)
 #
 # Who is viewing: the proxy asks `tailscale whois` about the caller's
 # address, which tailscaled passes as X-Forwarded-For (dropping any the
-# caller sent), and relays only requests from `login`'s untagged devices or
-# from devices tagged with one of `ownerTags`, setting the
+# caller sent), names the person from the tailnet's people table
+# (my.stacks.vpn.people), and relays only the viewer's requests (their
+# untagged devices and those carrying one of their tags), setting the
 # `Tailscale-User-Login` header the hub trusts; it answers anything else 403
 # itself, since the hub would also take a session token without the header
-# (./identity-proxy/main.go). That is only
+# (modules/stacks/vpn/identity-proxy/main.go). It caches nothing, so a
+# device that loses its tag loses the dashboard at its next request. That is only
 # safe if nothing else can send the hub or the proxy a request: the hub runs
 # in a network namespace of its own (PrivateNetwork=), which only its proxy
 # joins, and the proxy's socket is root's alone (0600 in a 0700 directory),
@@ -33,14 +36,6 @@ let
   cfg = config.my.stacks.monitoring;
   inherit (cfg) dashboard;
   hub = config.services.beszel.hub;
-  identityProxy = pkgs.buildGoModule {
-    pname = "beszel-identity-proxy";
-    version = "1";
-    src = ./identity-proxy;
-    vendorHash = null;
-    env.CGO_ENABLED = "0";
-    meta.mainProgram = "identity-proxy";
-  };
   proxyDir = "/run/beszel-hub-proxy";
   proxySocket = "${proxyDir}/beszel.sock";
   agentSocket = "/run/beszel-agent/beszel.sock";
@@ -119,37 +114,20 @@ lib.mkIf (cfg.enable && dashboard.enable) {
     };
   };
 
-  systemd.sockets.beszel-hub-proxy = {
-    description = "Beszel hub's socket, for tailscaled";
-    wantedBy = [ "sockets.target" ];
-    listenStreams = [ proxySocket ];
-    socketConfig = {
-      SocketUser = "root";
-      SocketMode = "0600";
-      DirectoryMode = "0700";
-    };
+  # The viewer alone; nothing cached.
+  my.stacks.vpn.identityProxies.beszel-hub-proxy = {
+    inherit (dashboard) service;
+    socket = proxySocket;
+    upstream = "127.0.0.1:${toString dashboard.port}";
+    allow = [ dashboard.viewer ];
   };
+  # Relayed into the hub's network namespace.
   systemd.services.beszel-hub-proxy = {
-    description = "Relay the Beszel hub's socket into its network namespace, naming the viewer";
     requires = [ "beszel-hub.service" ];
     bindsTo = [ "beszel-hub.service" ];
     after = [ "beszel-hub.service" ];
     unitConfig.JoinsNamespaceOf = "beszel-hub.service";
-    serviceConfig = {
-      ExecStart = lib.escapeShellArgs [
-        (lib.getExe identityProxy)
-        "-upstream=127.0.0.1:${toString dashboard.port}"
-        "-tailscale=${config.services.tailscale.package}/bin/tailscale"
-        "-login=${dashboard.login}"
-        "-owner-tags=${lib.concatStringsSep "," dashboard.ownerTags}"
-      ];
-      PrivateNetwork = true;
-      DynamicUser = true;
-      PrivateTmp = true;
-      NoNewPrivileges = true;
-      ProtectSystem = "strict";
-      ProtectHome = true;
-    };
+    serviceConfig.PrivateNetwork = true;
   };
 
   services.beszel.agent = {
@@ -173,5 +151,6 @@ lib.mkIf (cfg.enable && dashboard.enable) {
     };
   };
 
-  my.stacks.vpn.services.${dashboard.service}.target = "unix:${proxySocket}";
+  # Its grant names exactly the viewer's login and tags.
+  my.stacks.vpn.services.${dashboard.service}.audience = [ dashboard.viewer ];
 }

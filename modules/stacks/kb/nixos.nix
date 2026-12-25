@@ -86,6 +86,7 @@ in
   imports = [
     ./remote-mcp.nix
     ./shared.nix
+    ./shared-identity.nix
   ];
 
   # The served stores' part of the stack's schema, declared with its only
