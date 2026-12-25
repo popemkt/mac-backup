@@ -20,7 +20,7 @@ on:
   schedule:
     - cron: "23 * * * *"
   # By hand, or by a Validate run a bot started (validate.yml,
-  # start-deploy-gate), whose completion GitHub announces to no workflow.
+  # announce-end), whose completion GitHub announces to no workflow.
   workflow_dispatch:
     inputs:
       after-run:

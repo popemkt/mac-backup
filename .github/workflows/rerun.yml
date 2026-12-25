@@ -1,0 +1,54 @@
+name: Rerun lost jobs
+
+# GitHub does not always have a macOS runner to give: a job none takes within
+# 15 minutes is cancelled, and its run fails with nothing in it broken. This
+# starts those jobs again, and only those (docs/ci.md → Lost jobs). What
+# counts as lost is decided by kb's bin/ci-rerun, which kb's own CI uses; it is
+# run from there, pinned, not copied.
+on:
+  workflow_run:
+    workflows:
+      - Validate
+      - Update release sources
+    types:
+      - completed
+  # By hand, or by a Validate run a bot started (validate.yml, announce-end),
+  # whose completion GitHub announces to no workflow.
+  workflow_dispatch:
+    inputs:
+      after-run:
+        description: The run of this repository to look at once it has ended (its id)
+        type: string
+        required: true
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rerun:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.after-run || github.event.workflow_run.id }}
+
+    steps:
+      - name: Check out kb's bin/ci-rerun
+        uses: actions/checkout@v6
+        with:
+          repository: popemkt/kb
+          ref: 95acbefd86c1df71ed38952cd6ebaba453bc1f96
+          sparse-checkout: bin/ci-rerun
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # The Validate run that started this one is still finishing its last
+      # job, and only a run that has ended can be started again.
+      - name: Wait for the run to end
+        run: gh run watch "$RUN" --interval 5 >/dev/null
+
+      - name: Start again the jobs no runner took
+        run: bin/ci-rerun "$RUN"
