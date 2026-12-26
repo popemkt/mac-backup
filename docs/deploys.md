@@ -41,8 +41,8 @@ that is green:
   emits no `workflow_run`, whoever starts it again later: once its other
   jobs pass, its `announce-end` job starts the gate itself with the run's id
   (`after-run`), and the gate waits for that run to end before it reads
-  it. (When GitHub found no runner for one of them, the job starts
-  [`rerun.yml`](ci.md#lost-jobs) the same way.) Without it a bot's commit waited for the gate's hourly schedule,
+  it. (When one of them did not pass, the job starts
+  [`rerun.yml`](ci.md#lost-jobs) the same way instead.) Without it a bot's commit waited for the gate's hourly schedule,
   which GitHub ran about every 9 hours (median gap between scheduled runs,
   2026-11-26 to 12-11).
 - **Tailscale reconcile** (`tailscale-reconcile.yml`) is the one workflow
@@ -265,7 +265,7 @@ post-switch steps and a failed unit per bad commit.
   the current `main` and ending every run with a policy apply (and the PR
   workflow applying nothing), a bot-started Validate starting the gate
   once its other jobs pass and the gate waiting for that run, the same
-  for `rerun.yml` when a job was cancelled, `rerun.yml` watching every
+  for `rerun.yml` when one did not, `rerun.yml` watching every
   workflow with a macOS job,
   pull-request runs not counting, never
   moving backwards, a concurrent move winning, and refusing a `deploy` off
