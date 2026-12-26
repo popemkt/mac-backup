@@ -8,10 +8,10 @@
 {
   antigravity-cli = {
     pname = "antigravity-cli";
-    version = "1.6.3-6436761342181376";
+    version = "1.6.4-4620199824064512";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.3-6436761342181376/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-GJbeahQw0dPSRB2sunZ1D6HFJRhqy3vbpP0aF9cnQX0=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-ZwNMkPvYmlC/R0oQMcKu+KSvkjPum6sIWhA2Ns1Bf/A=";
     };
   };
   axioms = {
@@ -35,42 +35,42 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.36";
+    version = "8.1.37";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.36/CLIProxyAPI_8.1.36_darwin_aarch64.tar.gz";
-      sha256 = "sha256-t/0Dy6h5AJjPlGLfq039TDnPTfVq14TZOilnEw9gd14=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.37/CLIProxyAPI_8.1.37_darwin_aarch64.tar.gz";
+      sha256 = "sha256-K3OMSa8+OR57xt1kFI4DFF+ggL1mO8l1Z9/FsarDRTc=";
     };
   };
   cli-proxy-api-linux = {
     pname = "cli-proxy-api-linux";
-    version = "8.1.36";
+    version = "8.1.37";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.36/CLIProxyAPI_8.1.36_linux_amd64.tar.gz";
-      sha256 = "sha256-3vX72KX5XiVDDsmPiG7nknUc3c6ZT3RpvXWHyWNxNjI=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.37/CLIProxyAPI_8.1.37_linux_amd64.tar.gz";
+      sha256 = "sha256-5j6JMEo746QzUazGogS2qEtUdZziIPrlPn6Z/aVUgEQ=";
     };
   };
   cursor-cli = {
     pname = "cursor-cli";
-    version = "2026.12.15-99da7c2";
+    version = "2026.12.23-045d656";
     src = fetchurl {
-      url = "https://downloads.cursor.com/lab/2026.12.15-99da7c2/darwin/arm64/agent-cli-package.tar.gz";
-      sha256 = "sha256-0rOhWHdv8ygXZyzOKOUWv5oNDlicfuN+k/9cfPbxqd0=";
+      url = "https://downloads.cursor.com/lab/2026.12.23-045d656/darwin/arm64/agent-cli-package.tar.gz";
+      sha256 = "sha256-m8bZqZ/ncQFRdaGY3C/XJ9XXguvBLLG0ZCrToux0GJo=";
     };
   };
   genoffice = {
     pname = "genoffice";
-    version = "0.15.259";
+    version = "0.15.549";
     src = fetchurl {
-      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.15.259/GenOffice-0.15.259-arm64.dmg";
-      sha256 = "sha256-FtoNtWOhJcsmwqEBnSP+X+a5jk0Y92TFJc7eOqiX82g=";
+      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.15.549/GenOffice-0.15.549-arm64.dmg";
+      sha256 = "sha256-v4WwY0G0qF0afA4OdNkF6YI0dPkAHI5GgGZC/uJo6co=";
     };
   };
   kb = {
     pname = "kb";
-    version = "0.3.1-nightly.20261225020406";
+    version = "0.3.1-nightly.20261225181003";
     src = fetchurl {
-      url = "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261225020406/kb-0.3.1-nightly.20261225020406.tar.gz";
-      sha256 = "sha256-JprI77ZkDnKiQ1Yv40zdzNoEeA6IQRVz5rmXwk9Jhac=";
+      url = "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261225181003/kb-0.3.1-nightly.20261225181003.tar.gz";
+      sha256 = "sha256-s9J9CqybaI2SioABqtDmEIJGMh5KGKRVkY57zvY+XuQ=";
     };
     provenanceRepo = "popemkt/kb";
     provenanceSourceRef = "refs/heads/main";
@@ -106,10 +106,10 @@
   };
   vite-plus = {
     pname = "vite-plus";
-    version = "1.11.1";
+    version = "1.12.0";
     src = fetchurl {
-      url = "https://github.com/voidzero-dev/vite-plus/releases/download/v1.11.1/vp-aarch64-apple-darwin.tar.gz";
-      sha256 = "sha256-cBOJGhrLMfu6QN2Ekx0yfYJKBxeIRIljN/OFF5GlcUo=";
+      url = "https://github.com/voidzero-dev/vite-plus/releases/download/v1.12.0/vp-aarch64-apple-darwin.tar.gz";
+      sha256 = "sha256-oVBGww0JSCtITk+rpP5ekeq8KF4qYjUd/1WrENrZmak=";
     };
   };
 }

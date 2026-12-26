@@ -7,7 +7,7 @@ applies, one starts again what GitHub never ran, and the rest maintain it.
 |---|---|---|
 | `validate.yml` | PR, push to `main`, after a bot merge (`scripts/merge-update-pr`), manual | Is the repo green? |
 | `deploy.yml` | a gating workflow finishing on `main`, a bot-started Validate passing, hourly, manual | Which `main` commit may shared-server run? |
-| `rerun.yml` | a workflow with a macOS job finishing red, a bot-started Validate with a cancelled job, manual | Did GitHub ever run what failed? |
+| `rerun.yml` | a workflow with a macOS job finishing red, a bot-started Validate that did not pass, manual | Did GitHub ever run what failed? |
 | `update-github-sources.yml` | schedule / manual | Are the GitHub release pins current? |
 | `tailscale-policy.yml` | PRs changing the policy | Is the Tailscale ACL valid? |
 | `tailscale-reconcile.yml` | push to `main` that can change Tailscale state, manual | Does the tailnet match the current `main` (Services, then policy)? |
@@ -58,8 +58,8 @@ pinned commit, so a change to it arrives by moving the pin.
 A workflow with a macOS job is listed in `rerun.yml`
 (`deploy-gate-check` fails when one is not). GitHub announces the end of no
 run its own token started, so a Validate started after a bot merge starts
-`rerun.yml` itself ([deploys.md → The gate](deploys.md#the-gate)). To look at
-a run by hand: `gh workflow run rerun.yml -f after-run=<run id>`.
+`rerun.yml` itself when it did not pass
+([deploys.md → The gate](deploys.md#the-gate)). To look at a run by hand: `gh workflow run rerun.yml -f after-run=<run id>`.
 
 ## Pre-commit: the same questions, one commit earlier
 

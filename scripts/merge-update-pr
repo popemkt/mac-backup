@@ -18,6 +18,6 @@ set -euo pipefail
 
 pr="${1:?usage: merge-update-pr <pull request number>}"
 
-gh pr merge --squash --delete-branch "$pr"
+gh pr merge --merge --delete-branch "$pr"
 gh workflow run validate.yml --ref main
 echo "merge-update-pr: merged #$pr; Validate started on main."

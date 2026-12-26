@@ -129,24 +129,42 @@ if grep -q 'action: apply' "$policy_yml"; then
 fi
 [[ "$(yq -r '.on.workflow_run.workflows | sort | join(",")' "$workflows/deploy.yml")" == "$(yq -r '.name' "$reconcile_yml"),Validate" ]] ||
   fail "deploy.yml must run after Validate and the reconcile workflow"
-# A Validate a bot started emits no workflow_run, so it starts the workflows
-# that wait for one itself, once every other job of it ended: the gate when
-# they passed, rerun.yml when one was cancelled. Each waits for that run to end
-# before it reads it.
+# A Validate a bot started emits no workflow_run, so it starts the workflow
+# that waits for one itself, once every other job of it ended: the gate when
+# they all passed, else rerun.yml. Each waits for that run to end before it
+# reads it.
 rerun_yml="$workflows/rerun.yml"
 announce="$(yq -o=json '.jobs["announce-end"]' "$workflows/validate.yml")"
-announce_step() { jq -r --arg f "$1" '.steps[] | select(.run | contains("gh workflow run " + $f)) | .if + " " + .run' <<<"$announce"; }
 # shellcheck disable=SC2016 # GitHub expressions, matched literally
 [[ "$(yq -r '((.jobs | keys) - ["announce-end"] | sort | join(",")) == (.jobs["announce-end"].needs | sort | join(","))' "$workflows/validate.yml")" == true &&
   "$(jq -r .if <<<"$announce")" == "always() && github.event_name == 'workflow_dispatch'"*"github.actor == 'github-actions[bot]'"* &&
-  "$(announce_step deploy.yml)" == *"!contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')"*'after-run="$RUN"'* &&
-  "$(yq -r '.jobs.advance.steps[] | select(.if == "inputs.after-run != '"''"'") | .run' "$workflows/deploy.yml")" == *'gh run watch "$RUN"'* ]] ||
-  fail "a bot-started Validate must start deploy.yml, which waits for that run first"
-# shellcheck disable=SC2016 # GitHub expressions, matched literally
-[[ "$(announce_step rerun.yml)" == "contains(needs.*.result, 'cancelled') "*'after-run="$RUN"'* &&
-  "$(yq -r '.jobs.rerun.steps[-2].run' "$rerun_yml")" == *'gh run watch "$RUN"'* &&
+  "$(jq -r '.steps | length' <<<"$announce")" == 1 &&
+  "$(jq -r '.steps[0].env.NEEDS' <<<"$announce")" == '${{ toJSON(needs) }}' ]] ||
+  fail "a bot-started Validate must hand every job's result to announce-end's one step"
+# announced <nix result> <kb-data result>: the workflow that step starts.
+announced() {
+  (
+    # shellcheck disable=SC2329 # called by the step
+    gh() { [[ "$1 $2" == "workflow run" && "$*" == *"after-run=7"* ]] && echo "$3"; }
+    export NEEDS REPO=example/dotfiles RUN=7
+    NEEDS="$(jq -n --arg nix "$1" --arg kb "$2" '{nix: {result: $nix, outputs: {}}, "kb-data": {result: $kb, outputs: {}}}')"
+    eval "$(jq -r '.steps[0].run' <<<"$announce")"
+  ) | tail -1
+}
+[[ "$(announced success success)" == deploy.yml ]] ||
+  fail "a bot-started Validate must start deploy.yml when every job passed"
+# A job no runner took has reached `needs` as neither `failure` nor `cancelled`.
+for lost in cancelled failure skipped abandoned ""; do
+  [[ "$(announced "$lost" success)" == rerun.yml ]] ||
+    fail "a bot-started Validate must start rerun.yml when a job ended '$lost'"
+done
+# shellcheck disable=SC2016 # shell, matched literally
+[[ "$(yq -r '.jobs.advance.steps[] | select(.if == "inputs.after-run != '"''"'") | .run' "$workflows/deploy.yml")" == *'gh run watch "$RUN"'* ]] ||
+  fail "deploy.yml must wait for the Validate that started it"
+# shellcheck disable=SC2016 # shell, matched literally
+[[ "$(yq -r '.jobs.rerun.steps[-2].run' "$rerun_yml")" == *'gh run watch "$RUN"'* &&
   "$(yq -r '.jobs.rerun.steps[-1].run' "$rerun_yml")" == 'bin/ci-rerun "$RUN"' ]] ||
-  fail "a bot-started Validate must start rerun.yml, which waits for that run first"
+  fail "rerun.yml must wait for the Validate that started it, then run ci-rerun"
 # Every workflow that asks for a macOS runner has its lost jobs started again.
 macos="$(for f in "$workflows"/*.yml; do yq -r 'select([.jobs[]."runs-on"] | join(" ") | test("macos")) | .name' "$f"; done | sort | paste -sd, -)"
 [[ -n "$macos" && "$macos" == "$(yq -r '.on.workflow_run.workflows | sort | join(",")' "$rerun_yml")" ]] ||

@@ -88,10 +88,10 @@ jobs:
   # workflow_run that deploy.yml and rerun.yml start on. This run starts them
   # itself: the deploy gate when it passed (else the bot's commit would wait
   # for the gate's hourly schedule, which GitHub runs about every 9 hours;
-  # median gap, 2026-11-26 to 12-11), and rerun.yml when a job was cancelled,
-  # which is what GitHub does to one it finds no runner for. Both wait for
-  # this run to end before they read it (docs/deploys.md → The gate,
-  # docs/ci.md → Lost jobs). A dispatch is the one event that token may start
+  # median gap, 2026-11-26 to 12-11), and otherwise rerun.yml, which decides
+  # whether GitHub never ran what did not pass. Both wait for this run to end
+  # before they read it (docs/deploys.md → The gate, docs/ci.md → Lost jobs).
+  # A dispatch is the one event that token may start
   # a workflow with. The actor is who started the run first: one a person
   # started again is announced no more than before.
   announce-end:
@@ -106,10 +106,14 @@ jobs:
       REPO: ${{ github.repository }}
       RUN: ${{ github.run_id }}
     steps:
-      - name: Start the rerun of lost jobs after this run
-        if: contains(needs.*.result, 'cancelled')
-        run: gh workflow run rerun.yml --repo "$REPO" --ref main -f after-run="$RUN"
-
-      - name: Start the deploy gate after this run
-        if: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
-        run: gh workflow run deploy.yml --repo "$REPO" --ref main -f after-run="$RUN"
+      # Passed is the one result read here. A job GitHub finds no runner for is
+      # `cancelled` in the API but reaches `needs` as neither that nor
+      # `failure`, so a test for those two takes it for passed.
+      - name: Start the deploy gate if every job passed, else the rerun of lost jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -c 'map_values(.result)' <<<"$NEEDS"
+          next=rerun.yml
+          if jq -e '[.[].result] | all(. == "success")' <<<"$NEEDS" >/dev/null; then next=deploy.yml; fi
+          gh workflow run "$next" --repo "$REPO" --ref main -f after-run="$RUN"
