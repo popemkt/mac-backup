@@ -209,11 +209,13 @@ in
 
   # Unfree packages this host runs:
   # - antigravity-cli: Google Antigravity CLI (`agy`) for bb's ACP agent.
+  # - claude-code: the Claude Code kb's agent runs for the group store.
   # - spacetimedb: BSL 1.1; axioms needs it.
   nixpkgs.config.allowUnfreePredicate =
     pkg:
     builtins.elem (lib.getName pkg) [
       "antigravity-cli"
+      "claude-code"
       "spacetimedb"
     ];
 
@@ -353,12 +355,21 @@ in
   # table (configs/tailscale/people.nix) and refuses one it cannot name. kb
   # refuses any other login. The policy's grant for svc:kb-shared names the
   # same two people's logins and tags.
+  #
+  # Kitty, kb-extensions' shared-expenses extension, from kb's own
+  # marketplace in the store's scope (the index kb's build ships predates
+  # it). Declared present only: kb owns its version, which a person moves
+  # with `kb ext update kitty` and trusts again before it runs
+  # (docs/kb-service.md → Group store). Its AI entry asks kb's agent, which
+  # runs under the Claude login in the unit's agent environment file.
   my.stacks.kb.shared = {
     enable = true;
     people = [
       "popemkt"
       "bytetum"
     ];
+    marketplaces.kb = "github:popemkt/kb-extensions";
+    extensions = [ "kitty" ];
   };
 
   # popemkt's kb MCP for Gemini and Claude, behind the OAuth edge:

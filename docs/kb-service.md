@@ -140,10 +140,46 @@ pinned release; no stable tag has it yet).
 - **The CLI.** Only `kb` can reach the socket, so a person on the host runs
   the CLI as it: `sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb …`.
   Those writes are a program's, recorded as no person.
-- **The agent sidebar does not work here.** kb's sidebar runs the Claude CLI
-  it finds on PATH under the serving account's own Claude login
-  (`$HOME/.claude`); `kb` has neither. It needs the CLI on the unit's PATH
-  and a credential in `/var/lib/kb`, which this repository does not declare.
+- **Extensions: present, not pinned.** `marketplaces` and `extensions` in
+  `hosts/shared-server/default.nix` declare what the store has: kb's own
+  marketplace, `github:popemkt/kb-extensions` (in the store's scope: the
+  index kb's build ships predates Kitty), and Kitty (shared expenses) from
+  it. Before every start of `kb ui`, the unit's `kb-shared-extensions` step,
+  as `kb`, adds the marketplace if the store lacks it and installs Kitty if
+  the store lacks it, into the store's own lock
+  (`/srv/kb/.kb/extensions.lock.json`). What the store has it leaves at
+  whatever commit kb has it, so dotfiles never move a version back. It also
+  restores a locked tree missing from kb's cache. It is offline when nothing
+  is missing, never removes or trusts anything, and a failure (GitHub down)
+  is logged and leaves the store starting with what it had. kb's cache and
+  trust ledger are in `/var/lib/kb/.local/share/kb`.
+- **kb owns the version.** The marketplace is added without a ref: kb pins
+  the index's commit of the day it adds it, and moves it on an update.
+  Update Kitty, index first, as `kb`:
+
+  ```sh
+  sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb ext update kitty
+  ```
+
+  `kb ext outdated kitty` (same prefix) shows what an update would change,
+  without changing anything. The page offers both too, in Settings →
+  Extensions, Kitty's menu ("Check for updates", "Update"); that path is
+  untested on this store, where every page caller is a person the proxy
+  named.
+- **A person trusts each new rev.** kb runs no installed code until a person
+  approves its digest. After the first deploy, Kitty is installed but
+  skipped until someone trusts it as `kb` (below). After an update, the new
+  rev waits for the same approval while kb keeps running the last approved
+  one. The trust stays across restarts and redeploys.
+- **The agent.** kb's agent (the sidebar, and extensions that ask it, such as
+  Kitty's AI entry) runs Claude Code, `pkgs.claude-code` on the unit's PATH,
+  as `kb`, under the Claude login in `agentEnvironmentFile`,
+  `/var/lib/kb-shared-secrets/agent.env`. The unit reads that file if it
+  exists and starts without it; the agent then answers "Not logged in".
+  The directory is root's (0700), so neither `kb` nor its extensions can
+  rewrite it, but the login is in kb's process environment: every trusted
+  extension's server code could read it, and every person in `people`
+  spends it.
 - **Backup.** None yet: `/srv/kb` is state, like the personal stores
   ([backup-strategy.md](backup-strategy.md) → kb group store).
 
@@ -162,6 +198,56 @@ sudo curl -s -w '\n%{http_code}\n' --unix-socket /run/kb/kb.sock \
   -H 'Host: kb-shared.taild98079.ts.net' -H 'Origin: https://kb-shared.taild98079.ts.net' \
   -H 'Tailscale-User-Login: stranger@github' http://localhost/api/identity
 ```
+
+The owner's steps on the host, once (none of them is declared, and an agent
+must not do them: the token would enter its transcript):
+
+1. Trust Kitty, after reading the review kb prints (answer `y`):
+
+   ```sh
+   sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb ext trust kitty
+   ```
+
+   Run it again after every `kb ext update kitty`; the unit's log says when
+   one waits: `journalctl -u kb-shared | grep 'waits for a person'`. The
+   page's "Review code" in Kitty's menu is the same approval; it is untested
+   on this store.
+
+2. Give the agent a Claude login. On any machine where `claude` is signed in
+   to the account whose subscription the store should use, run
+   `claude setup-token`; it prints a long-lived token. On shared-server:
+
+   ```sh
+   sudo install -m 0600 -o root -g root /dev/null /var/lib/kb-shared-secrets/agent.env
+   sudo nano /var/lib/kb-shared-secrets/agent.env   # one line: CLAUDE_CODE_OAUTH_TOKEN=<token>
+   sudo systemctl restart kb-shared
+   ```
+
+   The file is not a restart trigger: restart after every change. Removing
+   it and restarting turns the agent off again.
+
+Then check Kitty and the agent:
+
+```sh
+journalctl -u kb-shared -b | grep -E 'marketplace|extension'   # the step's log
+sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb --json ext list \
+  | jq '.output.extensions[] | select(.name == "kitty") | {trusted, enabled, rev: .origin.selection.locked.rev}'
+# The agent answers (an error naming the login means step 2 is missing).
+# Straight to kb, past the proxy: root can open kb's socket, and the call
+# is a program's, as no person.
+sudo curl -s --unix-socket /run/kb/kb.sock -H 'Host: kb-shared.taild98079.ts.net' \
+  -H 'content-type: application/json' http://localhost/api/action \
+  -d '{"id":"ext.agent.complete","input":{"message":"Reply with the word ok."}}'
+# The same through the proxy, as the person who owns a device (its address
+# from `tailscale status`), the way a page's call arrives:
+sudo curl -s --unix-socket /run/kb-shared-proxy/kb.sock -H 'Host: kb-shared.taild98079.ts.net' \
+  -H 'X-Forwarded-For: <address>' -H 'content-type: application/json' http://localhost/api/action \
+  -d '{"id":"ext.agent.complete","input":{"message":"Reply with the word ok."}}'
+```
+
+In the page, Kitty's dock offers the AI entry only while the agent is
+available: type an expense in plain words ("I paid 30 for lunch for both of
+us") and Kitty drafts it for a person to confirm.
 
 ### Pair a phone
 
