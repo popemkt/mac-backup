@@ -530,6 +530,19 @@
                 host = hostname;
                 inherit (service) port protocol;
                 inherit (vpn) tags;
+                # What its grants must admit, exactly, when the Service names
+                # its people (`audience`): their logins and tags.
+                grantSources =
+                  if service.audience == null then
+                    null
+                  else
+                    nixpkgs.lib.sort nixpkgs.lib.lessThan (
+                      nixpkgs.lib.unique (
+                        nixpkgs.lib.concatMap (
+                          person: [ vpn.people.${person}.login ] ++ vpn.people.${person}.tags
+                        ) service.audience
+                      )
+                    );
               }) vpn.services
             );
         in

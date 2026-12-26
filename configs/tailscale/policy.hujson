@@ -60,6 +60,18 @@
       "ip": ["tcp:443"],
     },
 
+    // popemkt and bytetum reach their group kb store on the shared server
+    // (my.stacks.kb.shared) from their own devices, popemkt's tagged Macs
+    // included: exactly their logins and tags in configs/tailscale/people.nix
+    // (scripts/check-tailscale-policy.sh checks it). Its identity proxy names
+    // a tagged device by that table and refuses one it cannot name, and kb
+    // refuses any other login, so the wildcard grant below admits no one else.
+    {
+      "src": ["hoangng71299@gmail.com", "tag:personal-device", "bytetum@github"],
+      "dst": ["svc:kb-shared"],
+      "ip": ["tcp:443"],
+    },
+
     // popemkt's own devices (the phone's kb app) reach popemkt's kb capture-only
     // listener: pairing with a code issued on the host, then delivery with
     // the device's bearer token. Nobody else's devices.
@@ -160,6 +172,7 @@
       "svc:kb-popemkt": ["tag:shared-server"],
       "svc:kb-bytetum": ["tag:shared-server"],
       "svc:kb-capture-popemkt": ["tag:shared-server"],
+      "svc:kb-shared": ["tag:shared-server"],
       "svc:ntfy-popemkt": ["tag:shared-server"],
       // GAP [[01M8B0VEEWTZ8608V6V17GJ1YE]]: tag:orca-host retired; remove after the retag.
       "svc:kb-work": ["tag:personal-device", "tag:orca-host"],

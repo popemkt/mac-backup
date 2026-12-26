@@ -83,6 +83,86 @@ shared-server only popemkt's store has it on; bytetum's stays off until they
 ask for it (`capture.enable` on `kb-bytetum`, plus the grant and
 auto-approver for `svc:kb-capture-bytetum`).
 
+### Group store
+
+<!-- GAP [[01M9TSC3VDJ269P6JRM862CWCW]]: the group store has no backup. -->
+Beside the two personal stores, shared-server serves one store popemkt and
+bytetum use together: `my.stacks.kb.shared` in
+`hosts/shared-server/default.nix` (`modules/stacks/kb/shared.nix`), the
+deployment kb's DESIGN.md describes under Hosted behind a proxy (in the
+pinned release; no stable tag has it yet).
+
+- **Who serves it.** The system account `kb` runs `kb ui` on the store at
+  `/srv/kb` (`root`), in the unit `kb-shared`. It owns the store, 0700, and
+  is its only writer; its own state (kb's per-user data) is `/var/lib/kb`.
+  Neither person's account can read the store or open its socket,
+  `/run/kb/kb.sock` (a 0700 directory of kb's, the socket 0600).
+- **Where.** `svc:kb-shared`, `https://kb-shared.<tailnet>`, the Service
+  `serviceName` names; its origin is the UI's `--public-origin`. Never
+  Funnel: kb refuses a request Funnel forwards.
+- **Who is who.** The Service's requests go through an identity proxy
+  first (`modules/stacks/kb/shared-identity.nix`, the vpn stack's
+  `identityProxies`): tailscaled → `/run/kb-shared-proxy/kb.sock` (root's
+  alone) → the proxy, as `kb` → kb's socket. The proxy asks
+  `tailscale whois` who the caller is and names the person from the
+  tailnet's people table, `configs/tailscale/people.nix`: an untagged device
+  by its login, a tagged one by the person who owns one of its tags
+  (popemkt's Macs, `tag:personal-device`, are popemkt). It drops every
+  Tailscale-* header the request carries and sets the login, name and
+  picture itself, so a person is `tailscale:<login>` from every device. A
+  device it cannot name gets 403 from it: a tag nobody owns (shared-server's
+  own programs included), tags of two people, an unknown address, a failed
+  or slow whois, a Funnel request. kb then decides who is a person here:
+  `kb ui --identity-config /etc/kb/identity.json`, generated from `people`
+  (`[ "popemkt" "bytetum" ]`, names in the table), lists their logins, and
+  kb refuses any other login with 403, page or program; there is never a
+  `"*"`. A changed `people` restarts the unit (an open tab keeps the person
+  it opened as until then).
+- **Adding a person or a tag.** A person: an entry in
+  `configs/tailscale/people.nix` (login, tags), their name in `people`, and
+  their login and tags in the `svc:kb-shared` grant of
+  `configs/tailscale/policy.hujson`. A tag for someone's devices: under
+  their entry, on the device in the admin console, and in the grant.
+  `scripts/check-tailscale-policy.sh` fails until the grant admits exactly
+  the people's logins and tags. The proxy keeps a whois answer for 5 s (each
+  `tailscale whois` is a process of about 35 ms, and the page makes many
+  requests at once), so a device that loses its tag keeps its person that
+  long, and an open tab until its WebSocket closes.
+- **Checking the proxy.** `systemctl status kb-shared-proxy.socket
+  kb-shared-proxy`; `/run/kb-shared-proxy` and its `kb.sock` are root's
+  (0700, 0600). `journalctl -u kb-shared-proxy` says why each request was
+  refused (`refused: 100.x.y.z: tags [tag:orca-host] are 0 people's`). As
+  root, a request with a device's address (`tailscale status`) shows what
+  that device gets: `sudo curl -s -w '%{http_code}\n' --unix-socket
+  /run/kb-shared-proxy/kb.sock -H 'Host: kb-shared.<tailnet>' -H
+  'X-Forwarded-For: <address>' http://localhost/api/identity` is 200 for a
+  person's device and 403 for shared-server's own address.
+- **The CLI.** Only `kb` can reach the socket, so a person on the host runs
+  the CLI as it: `sudo -u kb env HOME=/var/lib/kb kb --root /srv/kb …`.
+  Those writes are a program's, recorded as no person.
+- **The agent sidebar does not work here.** kb's sidebar runs the Claude CLI
+  it finds on PATH under the serving account's own Claude login
+  (`$HOME/.claude`); `kb` has neither. It needs the CLI on the unit's PATH
+  and a credential in `/var/lib/kb`, which this repository does not declare.
+- **Backup.** None yet: `/srv/kb` is state, like the personal stores
+  ([backup-strategy.md](backup-strategy.md) → kb group store).
+
+`kb ui` makes an empty store at `/srv/kb` on its first start (tmpfiles
+creates the directory, owned by `kb`). To start from an existing store,
+copy its `.kb` there, owned by `kb`, before the first start.
+
+Check it on the host after a deploy:
+
+```sh
+systemctl status kb-shared
+sudo ls -ld /run/kb /run/kb/kb.sock /srv/kb   # drwx------ kb, srw------- kb, drwx------ kb
+cat /etc/kb/identity.json
+# An unlisted login is refused (403); a listed one is served (200):
+sudo curl -s -w '\n%{http_code}\n' --unix-socket /run/kb/kb.sock \
+  -H 'Host: kb-shared.taild98079.ts.net' -H 'Origin: https://kb-shared.taild98079.ts.net' \
+  -H 'Tailscale-User-Login: stranger@github' http://localhost/api/identity
+```
+
 ### Pair a phone
 
 kb's Android app (popemkt/kb `apps/android`, README → Pair a store) sends

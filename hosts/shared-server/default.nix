@@ -308,15 +308,14 @@ in
   # memory, units stuck failed, the MCP edge's Funnel drift, Keycloak sign-in
   # errors), each once when it goes wrong and once when it recovers. And
   # Beszel, a read-only dashboard of this machine, as svc:beszel-shared-server
-  # for popemkt's own devices: his untagged ones and his Macs
-  # (tag:personal-device) (docs/monitoring.md).
+  # for popemkt's own devices: his untagged ones and those carrying his tags
+  # in the people table, his Macs (docs/monitoring.md).
   my.stacks.monitoring = {
     enable = true;
     alerts.enable = true;
     dashboard = {
       enable = true;
-      login = "hoangng71299@gmail.com";
-      ownerTags = [ "tag:personal-device" ];
+      viewer = "popemkt";
     };
   };
 
@@ -344,6 +343,22 @@ in
       owner = "bytetum";
       uiArgs = bbFramesKb "bytetum";
     };
+  };
+
+  # The group kb store popemkt and bytetum use together, as svc:kb-shared
+  # (modules/stacks/kb/shared.nix; docs/kb-service.md → Group store): a new
+  # store at /srv/kb, owned and served by the system account `kb`, which
+  # records each write as the person who made it, from any of their devices:
+  # the identity proxy names a tagged one (popemkt's Macs) by the people
+  # table (configs/tailscale/people.nix) and refuses one it cannot name. kb
+  # refuses any other login. The policy's grant for svc:kb-shared names the
+  # same two people's logins and tags.
+  my.stacks.kb.shared = {
+    enable = true;
+    people = [
+      "popemkt"
+      "bytetum"
+    ];
   };
 
   # popemkt's kb MCP for Gemini and Claude, behind the OAuth edge:
