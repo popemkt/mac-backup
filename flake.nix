@@ -177,7 +177,7 @@
             ];
           }
           ''
-            bash ${./scripts/tests/deploy-gate-check.sh} ${./scripts/deploy-gate} ${./scripts/tests/gh-runs-stub.sh} ${./.github/workflows}
+            bash ${./scripts/tests/deploy-gate-check.sh} ${./scripts/deploy-gate} ${./scripts/tests/gh-runs-stub.sh} ${./.github/workflows} ${./scripts/merge-update-pr}
             touch "$out"
           '';
 
@@ -231,6 +231,12 @@
             bash ${./scripts/tests/audit-apps.sh} ${./scripts/lib/audit-probes.sh} ${./scripts/lib/audit-apps.sh}
             touch "$out"
           '';
+
+      # What `rebuild` on a Mac says of CI's Mac lane.
+      macLaneCheck = pkgs.runCommand "mac-lane-check" { nativeBuildInputs = [ pkgs.jq ]; } ''
+        bash ${./scripts/tests/mac-lane.sh} ${./scripts/lib/mac-lane.sh}
+        touch "$out"
+      '';
 
       # What every host shares, whatever its platform: the typed options,
       # its name, the tailnet it joins, and this repo's package overlay.
@@ -386,6 +392,7 @@
           inherit systemSetupCheck;
           reconcile-scripts-check = reconcileScriptsCheck;
           audit-lib-check = auditLibCheck;
+          mac-lane-check = macLaneCheck;
           package-executors-contract = import ./modules/options/package-executors-check.nix {
             inherit pkgs;
             platform = "darwin";

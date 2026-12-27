@@ -88,6 +88,16 @@ if [[ -n "$untracked" ]]; then
   while IFS= read -r file; do echo "  $file"; done <<<"$untracked" >&2
 fi
 
+# deploy does not wait for the Macs, so main may hold a commit they cannot
+# build. Say it before building here; a system that does not build leaves the
+# Mac as it is, so it stops nothing.
+if [[ "$(uname -s)" == Darwin ]]; then
+  # shellcheck source=scripts/lib/mac-lane.sh
+  source "$ROOT_DIR/scripts/lib/mac-lane.sh"
+  mac_lane="$(mac_lane_report "$(git -C "$ROOT_DIR" rev-parse HEAD)")"
+  [[ -z "$mac_lane" ]] || echo "rebuild: warning: $mac_lane" >&2
+fi
+
 if [[ -n "${REBUILD_DRY_RUN:-}" ]]; then
   printf '%q ' "${switch_cmd[@]}" "$@"
   printf '\n'

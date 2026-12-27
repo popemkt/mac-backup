@@ -126,10 +126,9 @@ routines setup page warns you before you start.
 ## Validation
 
 `nix build .#checks.aarch64-darwin.local-proxy-check` runs the real CA
-script and Caddy configuration on a high port in front of a test app. CI
-runs it on its macOS runner as part of `nix flake check`.
-`.#checks.x86_64-linux.local-proxy-check` runs the same steps on Linux,
-where openssl alone verifies. It asserts:
+script and Caddy configuration on a high port in front of a test app. `.#checks.x86_64-linux.local-proxy-check` runs the same steps on Linux,
+where openssl alone verifies. CI runs each in its lane
+([ci.md → Lanes](ci.md#lanes)). It asserts:
 
 - the CA is root-only, constrained to `localhost`, made once, and replaced
   when broken;

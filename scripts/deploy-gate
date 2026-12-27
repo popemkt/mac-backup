@@ -28,7 +28,7 @@ set -euo pipefail
 
 own_workflow=.github/workflows/validate.yml
 # The push path filters of each watched workflow, as in its `on.push.paths`
-# (checks.*.deploy-gate-check fails when they drift apart).
+# (checks.x86_64-linux.deploy-gate-check fails when they drift apart).
 declare -A watched=(
   [.github/workflows/tailscale-reconcile.yml]="configs/tailscale/policy.hujson
 flake.nix

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # deploy-gate against a temporary bare repository standing in for GitHub and
 # a gh that answers the runs API from fixtures (gh-runs-stub.sh).
-# Usage: deploy-gate-check.sh <scripts/deploy-gate> <gh stub> <workflows dir>
+# Usage: deploy-gate-check.sh <scripts/deploy-gate> <gh stub> <workflows dir> <scripts/merge-update-pr>
 # Both run under the bash on PATH (the build sandbox has no /usr/bin/env).
 set -euo pipefail
 
 gate_script="$1"
 stub_script="$2"
 workflows="$3"
+merge_script="$4"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -129,10 +130,19 @@ if grep -q 'action: apply' "$policy_yml"; then
 fi
 [[ "$(yq -r '.on.workflow_run.workflows | sort | join(",")' "$workflows/deploy.yml")" == "$(yq -r '.name' "$reconcile_yml"),Validate" ]] ||
   fail "deploy.yml must run after Validate and the reconcile workflow"
-# A Validate a bot started emits no workflow_run, so it starts the workflow
-# that waits for one itself, once every other job of it ended: the gate when
-# they all passed, else rerun.yml. Each waits for that run to end before it
-# reads it.
+# What the server's deploy waits for asks for no macOS runner.
+[[ "$(yq -r '[.jobs[]."runs-on"] | join(" ") | test("macos")' "$workflows/validate.yml")" == false ]] ||
+  fail "Validate, which deploy waits for, must ask for no macOS runner"
+# A run a bot started emits no workflow_run, so each lane starts the workflow
+# that waits for one itself, once every other job of it ended: Validate the
+# gate when they all passed, Validate Macs rerun.yml when they did not. Each
+# waits for that run to end before it reads it. A bot's merge starts both.
+for lane in validate.yml validate-macs.yml; do
+  if ! yq -e '.on | has("workflow_dispatch")' "$workflows/$lane" >/dev/null ||
+    ! grep -qx "gh workflow run $lane --ref main" "$merge_script"; then
+    fail "merge-update-pr must start $lane on main"
+  fi
+done
 rerun_yml="$workflows/rerun.yml"
 announce="$(yq -o=json '.jobs["announce-end"]' "$workflows/validate.yml")"
 # shellcheck disable=SC2016 # GitHub expressions, matched literally
@@ -155,16 +165,21 @@ announced() {
   fail "a bot-started Validate must start deploy.yml when every job passed"
 # A job no runner took has reached `needs` as neither `failure` nor `cancelled`.
 for lost in cancelled failure skipped abandoned ""; do
-  [[ "$(announced "$lost" success)" == rerun.yml ]] ||
-    fail "a bot-started Validate must start rerun.yml when a job ended '$lost'"
+  [[ "$(announced "$lost" success)" != deploy.yml ]] ||
+    fail "a bot-started Validate must not start deploy.yml when a job ended '$lost'"
 done
+# shellcheck disable=SC2016 # shell and GitHub expressions, matched literally
+[[ "$(yq -r '(.jobs | keys | sort | join(",")) + " " + .jobs["announce-end"].needs' "$workflows/validate-macs.yml")" == "announce-end,macs macs" &&
+  "$(yq -r '.jobs["announce-end"].if' "$workflows/validate-macs.yml")" == "always() && needs.macs.result != 'success' && github.event_name == 'workflow_dispatch'"*"github.actor == 'github-actions[bot]'" &&
+  "$(yq -r '.jobs["announce-end"].steps[-1].run' "$workflows/validate-macs.yml")" == 'gh workflow run rerun.yml '*'-f after-run="$RUN"' ]] ||
+  fail "a bot-started Validate Macs must start rerun.yml when its Mac job did not pass"
 # shellcheck disable=SC2016 # shell, matched literally
 [[ "$(yq -r '.jobs.advance.steps[] | select(.if == "inputs.after-run != '"''"'") | .run' "$workflows/deploy.yml")" == *'gh run watch "$RUN"'* ]] ||
   fail "deploy.yml must wait for the Validate that started it"
 # shellcheck disable=SC2016 # shell, matched literally
 [[ "$(yq -r '.jobs.rerun.steps[-2].run' "$rerun_yml")" == *'gh run watch "$RUN"'* &&
   "$(yq -r '.jobs.rerun.steps[-1].run' "$rerun_yml")" == 'bin/ci-rerun "$RUN"' ]] ||
-  fail "rerun.yml must wait for the Validate that started it, then run ci-rerun"
+  fail "rerun.yml must wait for the run that started it, then run ci-rerun"
 # Every workflow that asks for a macOS runner has its lost jobs started again.
 macos="$(for f in "$workflows"/*.yml; do yq -r 'select([.jobs[]."runs-on"] | join(" ") | test("macos")) | .name' "$f"; done | sort | paste -sd, -)"
 [[ -n "$macos" && "$macos" == "$(yq -r '.on.workflow_run.workflows | sort | join(",")' "$rerun_yml")" ]] ||

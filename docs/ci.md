@@ -1,22 +1,45 @@
 # CI
 
-One workflow gates this repo, one moves the `deploy` branch shared-server
-applies, one starts again what GitHub never ran, and the rest maintain it.
+Two workflows check this repo, one for each kind of machine it sets up
+([Lanes](#lanes)), one moves the `deploy` branch shared-server applies, one
+starts again what GitHub never ran, and the rest maintain it.
 
 | Workflow | Trigger | What it answers |
 |---|---|---|
-| `validate.yml` | PR, push to `main`, after a bot merge (`scripts/merge-update-pr`), manual | Is the repo green? |
+| `validate.yml` | PR, push to `main`, after a bot merge (`scripts/merge-update-pr`), manual | Is the repo green, and may shared-server run it? |
+| `validate-macs.yml` | the same | Would `rebuild` work on the two Macs? |
 | `deploy.yml` | a gating workflow finishing on `main`, a bot-started Validate passing, hourly, manual | Which `main` commit may shared-server run? |
-| `rerun.yml` | a workflow with a macOS job finishing red, a bot-started Validate that did not pass, manual | Did GitHub ever run what failed? |
+| `rerun.yml` | a workflow with a macOS job finishing red, a bot-started Validate Macs that did not pass, manual | Did GitHub ever run what failed? |
 | `update-github-sources.yml` | schedule / manual | Are the GitHub release pins current? |
 | `tailscale-policy.yml` | PRs changing the policy | Is the Tailscale ACL valid? |
 | `tailscale-reconcile.yml` | push to `main` that can change Tailscale state, manual | Does the tailnet match the current `main` (Services, then policy)? |
 
-`validate.yml` is the single answer to "does this change land". It has two
-independent jobs that run in parallel because they share nothing:
+## Lanes
+
+**A machine waits only for the checks of what it runs.** shared-server is
+Linux and applies `main` by itself, so `deploy` waits for Validate, which runs
+on Linux alone. The Macs apply it when a person runs `rebuild`, so their lane,
+Validate Macs, holds nothing back: a red one means `rebuild` would fail there,
+and `rebuild` on a Mac says so before it starts (`scripts/lib/mac-lane.sh`). A
+system that does not build leaves a Mac as it was.
+
+The two were one workflow until 2026-12-27, its Nix job on macOS, and
+shared-server waited for a macOS runner on every commit: GitHub had none to
+give for 11 of the 25 asked for from 12-25 to 12-27 ([Lost jobs](#lost-jobs)).
+That job also built only the Macs' flake checks, so the server's own ran only
+when someone built them by hand.
+
+Which checks a lane builds is the flake's: `checks.x86_64-linux` for the
+server, `checks.aarch64-darwin` for the Macs, and `sharedChecks` in both for
+what every host runs. A check that reads files alone (formatting, lint, the
+release pins, the Tailscale policy, kb's data) is Validate's, once.
+
+`validate.yml` has two independent jobs that run in parallel because they
+share nothing:
 
 - **`nix`** — `shellcheck`, `actionlint`, `nixfmt --check`, `statix`, `deadnix`,
-  `nix flake check` (eval, then build), release-source consistency
+  `nix flake check` (eval, then build: the server's checks, some of them in a
+  NixOS virtual machine), release-source consistency
   and provenance ([release-pin checks](github-release-packages.md#commands)),
   and the Tailscale policy check
   (`scripts/check-tailscale-policy.sh check`: every Service a host declares
@@ -33,6 +56,10 @@ independent jobs that run in parallel because they share nothing:
   pre-commit gate calls. kb's own code is built and tested in
   [popemkt/kb](https://github.com/popemkt/kb)'s CI, not here.
 
+`validate-macs.yml` has one job, **`macs`**: `nix flake check` on macOS, which
+builds both Macs' systems, the packages they install and the checks of what
+they run. Building the `kb` package also runs it there.
+
 ## Deploy gate
 
 `deploy.yml` runs `scripts/deploy-gate`, which fast-forwards `deploy` to the
@@ -46,8 +73,7 @@ agent on the host, and how to pause it:
 
 GitHub does not always have a macOS runner to give. A job none takes within
 15 minutes is cancelled without a runner or a step, and its run fails with
-nothing in it broken; after a bot merge that also stops `deploy`, and with it
-shared-server. `rerun.yml` starts such a run's lost jobs again, up to four
+nothing in it broken. `rerun.yml` starts such a run's lost jobs again, up to four
 tries in all, and keeps the results of those that passed. It leaves a run
 alone when any job of it ran and did not pass, when its branch has moved on,
 or when it was cancelled by a person or a newer push. That decision is
@@ -57,9 +83,8 @@ pinned commit, so a change to it arrives by moving the pin.
 
 A workflow with a macOS job is listed in `rerun.yml`
 (`deploy-gate-check` fails when one is not). GitHub announces the end of no
-run its own token started, so a Validate started after a bot merge starts
-`rerun.yml` itself when it did not pass
-([deploys.md → The gate](deploys.md#the-gate)). To look at a run by hand: `gh workflow run rerun.yml -f after-run=<run id>`.
+run its own token started, so a Validate Macs started after a bot merge starts
+`rerun.yml` itself when it did not pass (its `announce-end` job). To look at a run by hand: `gh workflow run rerun.yml -f after-run=<run id>`.
 
 ## Pre-commit: the same questions, one commit earlier
 
@@ -89,9 +114,9 @@ there has a known answer already:
 
 ## What CI deliberately does NOT run
 
-- **Building the NixOS host.** `nix flake check` on the macOS runner evaluates
+- **Building the NixOS host.** `nix flake check` evaluates
   `nixosConfigurations.shared-server`, so option errors and broken module
-  wiring go red, but an x86_64-linux system cannot be built there. The build
+  wiring go red, and builds its checks, not the whole system. That build
   is proven on the host itself before every switch: by `rebuild`, or by the
   pull agent, which leaves a failed unit and the host unchanged when a
   `deploy` commit does not build ([deploys.md](deploys.md#failures)).
@@ -113,7 +138,8 @@ gh api -X PUT repos/popemkt/mac-backup/branches/main/protection \
 JSON
 ```
 
-The required contexts are the job names, `nix` and `kb-data`. Until kb moved
+The required contexts are Validate's job names, `nix` and `kb-data`; `macs`
+stays out, or a pull request would wait for a macOS runner. Until kb moved
 to its own repo the second job was `kb`; a protection rule written from an
 older copy of this command would wait forever on a job that no longer runs.
 
