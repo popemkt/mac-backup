@@ -1,7 +1,9 @@
+# Every package a host of `platform` ("darwin" or "nixos") declares reaches the
+# executor that installs it.
 {
   pkgs,
-  darwinConfigurations,
-  nixosConfigurations,
+  platform,
+  hosts,
 }:
 let
   inherit (pkgs) lib;
@@ -26,7 +28,7 @@ let
       ) channels
     );
   checkHost =
-    platform: hostname: host:
+    hostname: host:
     let
       inherit (host) config;
     in
@@ -39,10 +41,7 @@ let
         )
       ) config.home-manager.users
     );
-  results = lib.concatLists (
-    lib.mapAttrsToList (checkHost "darwin") darwinConfigurations
-    ++ lib.mapAttrsToList (checkHost "nixos") nixosConfigurations
-  );
+  results = lib.concatLists (lib.mapAttrsToList checkHost hosts);
 in
 assert lib.all (result: result) results;
 pkgs.runCommand "package-executors-contract" { } ''touch "$out"''
