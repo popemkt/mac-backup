@@ -129,6 +129,25 @@
         },
         "version": "0.3.1-nightly.20261227062628"
     },
+    "kb-linux": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "kb-linux",
+        "passthru": {
+            "provenanceRepo": "popemkt/kb",
+            "provenanceSignerIdentity": "https://github.com/popemkt/kb/.github/workflows/publish.yml@refs/heads/main",
+            "provenanceSourceRef": "refs/heads/main"
+        },
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-Kepy3wca3+cezbt/Tkv0fiprTgXnkbHrsxyz7lxWFuc=",
+            "type": "url",
+            "url": "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261227062628/kb-0.3.1-nightly.20261227062628-x86_64-linux.tar.gz"
+        },
+        "version": "0.3.1-nightly.20261227062628"
+    },
     "logseq": {
         "cargoLock": null,
         "date": null,

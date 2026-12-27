@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Fixture test for the github-sources app: how check's freshness run and hold
-# probe combine into a verdict, and how verify answers. The app under test is
-# the flake's own wrapper built with scripts/tests/nvfetcher-stub.sh in place
-# of nvfetcher and a gh stub, so the test is offline and deterministic.
+# probe combine into a verdict, how verify answers, and which sources update
+# asks nvfetcher for. The app under test is the flake's own wrapper built with
+# scripts/tests/nvfetcher-stub.sh in place of nvfetcher and a gh stub, so the
+# test is offline and deterministic.
 #
 # Every case runs the app the way CI does: `env -i`, an empty HOME, no
 # TMPDIR, and PATH=/usr/bin:/bin, so nothing from the caller's environment
@@ -211,6 +212,51 @@ run verify-with-provenance 0 STUB_GENERATED="$work/verify-with-provenance/regene
 if [ -e "$work/verify-with-provenance/record/gh-args" ]; then
   fail "verify-with-provenance: verify called gh"
 fi
+
+# --- update -----------------------------------------------------------------
+
+# update_case <name> <expected status> <sources...>: update them in a
+# repository of its own, and leave the filters nvfetcher ran with, one a run,
+# in $filters.
+update_case() {
+  local name="$1" want="$2"
+  shift 2
+  fixture "$name" 5.3.6
+  git -C "$work/$name" init -q
+  run "$name" "$want" STUB_PRIMARY=5.3.7 -- update "$@"
+  filters=()
+  if [ -e "$work/$name/record/filters" ]; then
+    mapfile -t filters <"$work/$name/record/filters"
+  fi
+}
+
+update_case update-all 0
+[ "${#filters[@]}" -eq 1 ] && [ -z "${filters[0]}" ] \
+  || fail "update-all: want one run with no filter, got: ${filters[*]@Q}"
+
+# Any number of names is one run, whose filter matches those sources alone.
+candidates=(held held-linux xheld held-linux-arm lib.x++ libax++ lib.x lib.xx)
+filter_case() {
+  local name="$1" matched
+  shift
+  update_case "$name" 0 "$@"
+  if [ "${#filters[@]}" -ne 1 ]; then
+    fail "$name: want one nvfetcher run, got ${#filters[@]}"
+    return
+  fi
+  matched="$(printf '%s\n' "${candidates[@]}" | grep -E -- "${filters[0]}" | paste -sd ' ' -)"
+  [ "$matched" = "$*" ] || fail "$name: ${filters[0]} matches: $matched"
+}
+filter_case update-one held
+filter_case update-two held held-linux
+filter_case update-special held 'lib.x++'
+
+# One bad name refuses them all before nvfetcher runs.
+for bad in 'held|.*' ''; do
+  update_case update-invalid 2 held "$bad"
+  expect update-invalid stderr '^error: invalid source name: '
+  [ "${#filters[@]}" -eq 0 ] || fail "update-invalid: nvfetcher ran for '$bad'"
+done
 
 # --- no silent exits --------------------------------------------------------
 

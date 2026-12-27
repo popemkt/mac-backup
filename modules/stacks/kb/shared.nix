@@ -96,7 +96,7 @@ let
         fi
         if [ "$(jq -r --arg n ${lib.escapeShellArg name} \
           '.output.extensions[] | select(.name == $n) | .trusted' <<<"$extensions")" != true ]; then
-          echo "extension ${name} waits for a person to trust it (until then kb runs the last approved one, or none):"
+          echo "extension ${name} waits for a person to trust it (until then the last approved one runs after an update, and none after kb moved to another Bun):"
           echo "  sudo -u ${user} env HOME=${stateDir} kb --root $root ext trust ${name}"
         fi
       '') cfg.extensions}

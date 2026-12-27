@@ -6,9 +6,10 @@
 #   check's real config (include_regex)   -> version $STUB_PRIMARY
 #   check's hold probe (neither)          -> version $STUB_PROBE
 # An empty answer is a failed resolution: nothing generated, exit 1.
+# Each run adds its --filter, or an empty line, to $STUB_RECORD/filters.
 set -euo pipefail
 
-config="" build_dir=""
+config="" build_dir="" filter=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --config)
@@ -19,6 +20,10 @@ while [ "$#" -gt 0 ]; do
       build_dir="$2"
       shift 2
       ;;
+    --filter)
+      filter="$2"
+      shift 2
+      ;;
     *) shift ;;
   esac
 done
@@ -27,6 +32,7 @@ if [[ "$(<"${CONTAINERS_REGISTRIES_CONF:-/dev/null}")" != *mirror.gcr.io* ]]; th
   echo "stub: no registry mirror configured" >&2
   exit 1
 fi
+echo "$filter" >>"$STUB_RECORD/filters"
 mkdir -p "$build_dir"
 text="$(<"$config")"
 

@@ -1,5 +1,14 @@
 name: Update release sources
 
+# Every two days, every release pin but kb's two, which update-kb.yml moves:
+# that workflow builds kb for Linux before it merges, and this one, on macOS,
+# does not.
+#
+# Every pin is still downloaded here, kb's included, and kb deletes a nightly
+# after 14 days. So when kb's pins get that old, because update-kb.yml has not
+# merged for two weeks, this stops at its first step with a 404 until
+# `nix run .#github-sources -- update kb kb-linux` is merged.
+
 on:
   workflow_dispatch:
   schedule:
@@ -29,7 +38,8 @@ jobs:
         uses: DeterminateSystems/nix-installer-action@v22
 
       - name: Update generated release sources
-        run: nix run .#github-sources -- update
+        shell: bash # with pipefail, or xargs hides a failed jq
+        run: jq -r 'keys - ["kb", "kb-linux"] | .[]' _sources/generated.json | xargs nix run .#github-sources -- update
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -66,7 +76,8 @@ jobs:
           commit-message: "chore: update release sources"
           title: "chore: update release sources"
           body: |
-            Automated two-day refresh of direct release packages.
+            Automated two-day refresh of direct release packages, except kb
+            (update-kb.yml).
 
             Validation performed:
             - generated-source consistency

@@ -76,6 +76,17 @@
     provenanceSourceRef = "refs/heads/main";
     provenanceSignerIdentity = "https://github.com/popemkt/kb/.github/workflows/publish.yml@refs/heads/main";
   };
+  kb-linux = {
+    pname = "kb-linux";
+    version = "0.3.1-nightly.20261227062628";
+    src = fetchurl {
+      url = "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261227062628/kb-0.3.1-nightly.20261227062628-x86_64-linux.tar.gz";
+      sha256 = "sha256-Kepy3wca3+cezbt/Tkv0fiprTgXnkbHrsxyz7lxWFuc=";
+    };
+    provenanceRepo = "popemkt/kb";
+    provenanceSourceRef = "refs/heads/main";
+    provenanceSignerIdentity = "https://github.com/popemkt/kb/.github/workflows/publish.yml@refs/heads/main";
+  };
   logseq = {
     pname = "logseq";
     version = "2.0.4";

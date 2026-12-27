@@ -47,14 +47,16 @@ src.from_pattern = "^v(.+)$"
 src.to_pattern = "\\1"
 fetch.url = "https://github.com/voidzero-dev/vite-plus/releases/download/v$ver/vp-aarch64-apple-darwin.tar.gz"
 
-# kb's platform-independent release bundle; pkgs/kb wraps it with nixpkgs bun.
+# kb's platform-independent release bundle, for the Macs; pkgs/kb wraps it with
+# nixpkgs bun.
 # Nightlies too: kb publishes v<next patch>-nightly.<UTC date> prereleases,
 # which GitHub's latest release (src.github) skips, so this tracks tags.
 # awesomeversion sorts a nightly above the stable release it follows and below
 # the next one; nvchecker's default key puts every prerelease below every
 # stable release, so the pin would never leave stable.
 # kb prunes nightlies after 14 days, so a pin older than that no longer
-# downloads.
+# downloads. [kb] and [kb-linux] therefore move in one `update`: a run for one
+# of them still downloads the other's old pin.
 [kb]
 src.github_tag = "popemkt/kb"
 src.include_regex = '^v[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9.]+)?$'
@@ -65,6 +67,21 @@ fetch.url = "https://github.com/popemkt/kb/releases/download/v$ver/kb-$ver.tar.g
 # Provenance (`github-sources provenance`): kb's stable releases (release.yml)
 # and nightlies (nightly.yml) both build and attest the bundle through the
 # reusable publish.yml, so that is the signer, and it builds only from main.
+passthru.provenanceRepo = "popemkt/kb"
+passthru.provenanceSignerIdentity = "https://github.com/popemkt/kb/.github/workflows/publish.yml@refs/heads/main"
+passthru.provenanceSourceRef = "refs/heads/main"
+
+# The same release compiled to machine code for x86_64 Linux hosts
+# (shared-server), which every release has; pkgs/kb picks the source by
+# platform. To go back to the bundle there, name kb-$ver.tar.gz here and run
+# `nix run .#github-sources -- update kb kb-linux`.
+[kb-linux]
+src.github_tag = "popemkt/kb"
+src.include_regex = '^v[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9.]+)?$'
+src.sort_version_key = "awesomeversion"
+src.from_pattern = "^v(.+)$"
+src.to_pattern = "\\1"
+fetch.url = "https://github.com/popemkt/kb/releases/download/v$ver/kb-$ver-x86_64-linux.tar.gz"
 passthru.provenanceRepo = "popemkt/kb"
 passthru.provenanceSignerIdentity = "https://github.com/popemkt/kb/.github/workflows/publish.yml@refs/heads/main"
 passthru.provenanceSourceRef = "refs/heads/main"

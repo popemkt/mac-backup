@@ -58,7 +58,7 @@ Usage:
   github-sources check [--best-effort]
   github-sources verify [--best-effort]
   github-sources provenance [--best-effort]
-  github-sources update [source-name]
+  github-sources update [source-name...]
 
 Commands:
   check   Freshness: is a newer upstream release available? Exit 10 when
@@ -69,8 +69,8 @@ Commands:
   provenance  Verify declared GitHub attestations for the pinned bytes.
           Exit 11 on a mismatch, 20 when verification is unavailable
           (a warning with --best-effort).
-  update  Regenerate versions and hashes with nvfetcher. Optionally update
-          exactly one source from nvfetcher.toml.
+  update  Regenerate versions and hashes with nvfetcher, for every source or
+          for exactly the ones named.
 
 What each command proves: docs/github-release-packages.md#commands
 EOF
@@ -514,11 +514,6 @@ verify_provenance() {
 }
 
 update_sources() {
-  if [ "$#" -gt 1 ]; then
-    usage >&2
-    return 2
-  fi
-
   require_command nvfetcher
 
   if [ ! -f "$NVFETCHER_CONFIG" ]; then
@@ -526,16 +521,23 @@ update_sources() {
     return 2
   fi
 
-  local filter="${1:-}"
+  local name names=""
   # --keep-old preserves co-located non-nvfetcher files such as uv-pins.json.
   local args=(--keep-old)
 
-  if [ -n "$filter" ]; then
-    if [[ ! "$filter" =~ ^[A-Za-z0-9._+-]+$ ]]; then
-      echo "error: invalid source name: $filter" >&2
+  # One run for all the names. The filter limits the version lookup alone:
+  # nvfetcher downloads the other sources at their pinned versions, so of two
+  # that expire together, a run each would fail on the one it leaves out.
+  for name in "$@"; do
+    if [[ ! "$name" =~ ^[A-Za-z0-9._+-]+$ ]]; then
+      echo "error: invalid source name: $name" >&2
       return 2
     fi
-    args+=(--filter "^${filter}$")
+    name="${name//./\\.}"
+    names+="${names:+|}${name//+/\\+}"
+  done
+  if [ -n "$names" ]; then
+    args+=(--filter "^($names)$")
   fi
 
   mkdir -p "$WORK_DIR/update"
