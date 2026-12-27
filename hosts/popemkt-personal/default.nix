@@ -11,8 +11,6 @@
   my.stacks = {
     ai-agents = {
       enable = true;
-      # Cognee runs on shared-server; this Mac's agents keep the shared dataset.
-      cognee.client.enable = true;
     };
     bb.enable = true;
     browsers.enable = true;

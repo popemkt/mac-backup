@@ -29,7 +29,7 @@ the person who enrolled it. Tags are owned by `autogroup:admin` (the policy's
 
 | Tag | Machines | What it is for |
 |---|---|---|
-| `tag:shared-server` | `shared-server` | hosts its Services (`svc:cognee` among them) and the MCP edge's Funnel; popemkt's bb reaches `svc:kb-work` |
+| `tag:shared-server` | `shared-server` | hosts its Services and the MCP edge's Funnel; popemkt's bb reaches `svc:kb-work` |
 | `tag:home-server` | `popemkt-personal` | hosts `svc:kb`, `svc:adhoc`; Tailscale SSH to `shared-server` as `popemkt` |
 | `tag:personal-device` | `popemkt-personal`, `popemkt-work` (popemkt's own Macs) | Tailscale SSH to `shared-server` as `popemkt`; hosts `svc:kb-work`; views the Beszel dashboard and writes to the group kb store as popemkt ([monitoring.md](monitoring.md#dashboard), [kb-service.md](kb-service.md#group-store)) |
 | `tag:orca-host` | none once retagged | retired: the Macs' former tag (Orca Mobile, no longer used). It keeps `tag:personal-device`'s rights until both Macs are retagged, then goes |
@@ -184,9 +184,7 @@ The shared server (`shared-server`, tagged `tag:shared-server`) publishes one
 T3 Code server per person. Each target is derived from that instance's port in
 `hosts/shared-server/default.nix`; both people may reach both. It also
 publishes each person's personal kb (their home store; `my.services` apps, below), the kb store both share (`my.stacks.kb.shared`), each person's bb server, bytetum's Marginalia, and an ad hoc
-endpoint for popemkt's temporary HTTP apps, like the personal host's, and the
-tailnet's one Cognee server (popemkt's; [cognee.md](cognee.md)), which keeps
-its tailnet-wide name.
+endpoint for popemkt's temporary HTTP apps, like the personal host's.
 
 | Service | Tailnet URL | Local target | Purpose |
 |---|---|---|---|
@@ -198,7 +196,6 @@ its tailnet-wide name.
 | `svc:kb-shared` | `https://kb-shared.<tailnet-domain>` | `unix:/run/kb-shared-proxy/kb.sock` | the group kb store popemkt and bytetum share (`my.stacks.kb.shared`, run as the system account `kb`, behind an identity proxy that names each device's person from the people table; granted to their logins and tags, and kb refuses any other login, [kb-service.md](kb-service.md#group-store)) |
 | `svc:marginalia-bytetum` | `https://marginalia-bytetum.<tailnet-domain>` | `unix:/run/marginalia-bytetum/marginalia.sock` | bytetum's Marginalia reading library (`my.services.marginalia-bytetum`, `app = "marginalia"`; bytetum's Tailscale login or the bearer token, [marginalia-service.md](marginalia-service.md)) |
 | `svc:adhoc-popemkt` | `https://adhoc-popemkt.<tailnet-domain>` | `127.0.0.1:9001` | popemkt's temporary HTTP apps |
-| `svc:cognee` | `https://cognee.<tailnet-domain>` | `127.0.0.1:8088` | popemkt's Cognee UI and API gateway |
 | `svc:bb-popemkt` | `https://bb-popemkt.<tailnet-domain>` | `127.0.0.1:38886` | popemkt's bb server (`my.services.bb`; its API is unauthenticated) |
 | `svc:bb-bytetum` | `https://bb-bytetum.<tailnet-domain>` | `127.0.0.1:38896` | bytetum's bb server (`my.services.bb-bytetum`, `app = "bb"`; its API is unauthenticated) |
 | `svc:beszel-shared-server` | `https://beszel-shared-server.<tailnet-domain>` | `unix:/run/beszel-hub-proxy/beszel.sock` | the Beszel dashboard (`my.stacks.monitoring.dashboard`; popemkt's own devices and `tag:personal-device` only, [monitoring.md](monitoring.md#dashboard)) |
@@ -330,7 +327,6 @@ already covers them:
 
 | Flow | Covered |
 |---|---|
-| `popemkt-work` to `svc:cognee`, `tcp:443` | yes |
 | Any member to `svc:kb`, `tcp:443` | yes |
 | Any member to `svc:adhoc`, `tcp:443` | yes |
 | Member to own node, SSH | yes, `ssh` block |

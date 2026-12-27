@@ -24,13 +24,6 @@
       "ip": ["tcp:443"],
     },
 
-    // Remote Cognee clients use the Tailscale Service HTTPS endpoint.
-    {
-      "src": ["autogroup:member"],
-      "dst": ["svc:cognee"],
-      "ip": ["tcp:443"],
-    },
-
     // Tailnet members can reach the home knowledge base over HTTPS.
     {
       "src": ["autogroup:member"],
@@ -166,7 +159,6 @@
     "services": {
       "svc:kb": ["tag:home-server"],
       "svc:adhoc": ["tag:home-server"],
-      "svc:cognee": ["tag:shared-server"],
       "svc:t3-popemkt": ["tag:shared-server"],
       "svc:t3-bytetum": ["tag:shared-server"],
       "svc:kb-popemkt": ["tag:shared-server"],

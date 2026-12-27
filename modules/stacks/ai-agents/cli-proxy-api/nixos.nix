@@ -12,7 +12,8 @@
 #   cli-proxy-api -config ~/.config/cli-proxy-api/config.yaml -codex-login -no-browser
 # Other people log in here, so the gateway requires the client key in
 # `clientKeyFile`, which only its owner can read; that person's own clients
-# (Cognee) send it. A NixOS host has no system-setup checks yet.
+# (such as the Cognee server) send it. A NixOS host has no system-setup checks
+# yet.
 let
   cfg = config.my.stacks.ai-agents;
   inherit (cfg.cliProxyApi) user port clientKeyFile;

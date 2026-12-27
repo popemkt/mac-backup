@@ -16,10 +16,6 @@
   my.stacks = {
     ai-agents = {
       enable = true;
-      cognee.client = {
-        enable = true;
-        dataset = "work";
-      };
       cliProxyClients.tinycast.enable = true;
     };
     bb.enable = true;
