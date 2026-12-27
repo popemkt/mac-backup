@@ -54,7 +54,7 @@ downloads that artifact once; nvfetcher records the prefetch in its shared
 database (`~/.local/share/nvfetcher`), so later runs and `update` reuse it.
 That database takes a lock, so two nvfetcher runs on one machine at once (a
 `check` and a `verify`, say) make the second fail with exit 20; run them one
-after the other. Only the scheduled updater acts on the answer (see [Scheduled Updates](#scheduled-updates)); no
+after the other. Only the scheduled updaters act on the answer (see [Scheduled Updates](#scheduled-updates)); no
 commit or push gate asks it, because upstreams publish on their own schedule
 and a nightly would otherwise keep every gate red.
 
@@ -106,12 +106,18 @@ stubs for nvfetcher and GitHub CLI under `env -i`, an empty `HOME`, no
 `TMPDIR`, and `PATH=/usr/bin:/bin`. It covers freshness, consistency, and
 provenance verdicts.
 
-Update every source, or one named source:
+Update every source, or only the named ones:
 
 ```bash
 nix run .#github-sources -- update
 nix run .#github-sources -- update cli-proxy-api
+nix run .#github-sources -- update kb kb-linux
 ```
+
+The names limit which versions move, not what nvfetcher downloads: without its
+database (a CI runner), it downloads every other source at its pinned version,
+and one whose release was deleted fails the run. Name sources that expire
+together in one command, as kb's two.
 
 An update changes `_sources/generated.nix` and `_sources/generated.json`. Review
 those changes, then run the normal Nix validation and build the affected
@@ -136,12 +142,13 @@ removed after the command and is never stored in the repository or printed.
 
 ## Scheduled Updates
 
-`.github/workflows/update-github-sources.yml` is the one place freshness is
-acted on. It runs every two days and can also be started manually. It
-refreshes all sources with `update`, validates the repository, builds the
-packages on Apple Silicon macOS, opens one pull request, and squash-merges that
-PR after the updater's validation passes. When no source changed, it does not
-open a pull request.
+Two workflows act on freshness, and each pin belongs to one of them.
+`.github/workflows/update-kb.yml` moves kb's two pins every hour, after it built
+kb for Linux. `.github/workflows/update-github-sources.yml` moves every other
+pin: it runs every two days and can also be started manually. It refreshes those
+sources with `update`, validates the repository, builds the packages on Apple
+Silicon macOS, opens one pull request, and merges that PR after the updater's
+validation passes. When no source changed, it does not open a pull request.
 
 `.github/workflows/validate.yml` runs `verify` on every pull request and push
 to `main`, so it stays green while upstreams move. The updater runs the same

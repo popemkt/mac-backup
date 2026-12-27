@@ -221,7 +221,7 @@ Rules for agents:
 | Add a direct GitHub release package | `nvfetcher.toml` and `pkgs/`; see `docs/github-release-packages.md` |
 | Move the Marginalia release this repo runs | `version` and `hash` in `pkgs/marginalia/default.nix`, by hand (no nvfetcher entry); see [docs/marginalia-service.md](docs/marginalia-service.md) |
 | Install a kb extension in the group store (shared-server) | `my.stacks.kb.shared.{marketplaces,extensions}` in `hosts/shared-server/default.nix`, declared present, never pinned: kb owns the version (`kb ext update <name>` as `kb`), and a person trusts each new rev on the host ([docs/kb-service.md](docs/kb-service.md#group-store)) |
-| Change kb, or the kb version this repo runs | kb's code in [popemkt/kb](https://github.com/popemkt/kb); the version is its release pin, moved with `nix run .#github-sources -- update kb` |
+| Change kb, or the kb version this repo runs | kb's code in [popemkt/kb](https://github.com/popemkt/kb); the version is its release pin, moved with `nix run .#github-sources -- update kb kb-linux` |
 | Add a durable repo todo, note, rule or gap | a node in `.kb/nodes.jsonl` through `kb` (see [kb](#kb--repo-knowledge-base)) |
 | Place a server app on a NixOS host (native or OCI container) | `my.services.<app>` in `hosts/<hostname>/default.nix` (schema `modules/options/services.nix`); exposed apps become `svc:<app>-<owner>`, which still need a grant and auto-approver in `configs/tailscale/policy.hujson` |
 | Expose a private app on the tailnet | `my.stacks.vpn.services` in `hosts/<hostname>/default.nix`, plus its grant and `autoApprovers.services` entry in `configs/tailscale/policy.hujson` (CI checks both); see `configs/specs/app-service-contract.md` |

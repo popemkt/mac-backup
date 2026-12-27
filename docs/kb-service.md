@@ -1,13 +1,16 @@
 # kb service
 
 The `kb` stack owns the packaged CLI and the optional supervised browser UI.
-The package is kb's release bundle from
-[popemkt/kb](https://github.com/popemkt/kb) (`pkgs/kb`, pinned like every
-[direct release package](github-release-packages.md)). The pin follows kb's
-newest release, stable or nightly (`v<next patch>-nightly.<UTC date>`, published
-daily when main changed); `nvfetcher.toml` explains the ordering. kb deletes
-nightlies after 14 days, so a nightly pin left that long stops downloading;
-merge the updater's PR before then. Links into kb's docs name stable tags only,
+The package (`pkgs/kb`) wraps a release of
+[popemkt/kb](https://github.com/popemkt/kb): on the Macs its
+platform-independent bundle, on shared-server the archive compiled for Linux,
+which runs on the Bun in `pkgs/kb/bun.nix`. Each is pinned like every
+[direct release package](github-release-packages.md), and `update-kb.yml` moves
+both pins together, hourly. They follow kb's newest release, stable or nightly
+(`v<next patch>-nightly.<UTC date>`, published daily when main changed);
+`nvfetcher.toml` explains the ordering. kb deletes nightlies after 14 days, so
+a nightly pin left that long stops downloading; merge the updater's PR before
+then. Links into kb's docs name stable tags only,
 since a nightly tag disappears with its release.
 Both Macs enable the stack and its supervised browser UI.
 

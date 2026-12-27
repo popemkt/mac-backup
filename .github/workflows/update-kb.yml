@@ -1,9 +1,14 @@
 name: Update kb
 
-# kb publishes a nightly on every merge to its main, and the two-day refresh
-# (update-github-sources.yml) would leave the pin up to two days behind. This
-# follows kb alone, hourly: bump the pin when a newer release exists, build
-# the package, and merge. Machines still pick it up on their next rebuild.
+# kb publishes a nightly on every merge to its main. This alone moves kb's two
+# pins (nvfetcher.toml: the bundle for the Macs, the archive for Linux),
+# hourly: bump both when a newer release exists, build the package, and merge.
+# The two-day refresh (update-github-sources.yml) leaves them out. Machines
+# still pick a new pin up on their next rebuild.
+#
+# The two pins move in one pull request or not at all. When kb moves to
+# another Bun, the build below fails and every machine keeps the kb it has,
+# the Macs too, until a person moves pkgs/kb/bun.nix (it says how).
 
 on:
   workflow_dispatch:
@@ -33,8 +38,8 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v22
 
-      - name: Update the kb pin
-        run: nix run .#github-sources -- update kb
+      - name: Update kb's pins
+        run: nix run .#github-sources -- update kb kb-linux
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

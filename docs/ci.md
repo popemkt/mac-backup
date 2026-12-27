@@ -10,7 +10,8 @@ starts again what GitHub never ran, and the rest maintain it.
 | `validate-macs.yml` | the same | Would `rebuild` work on the two Macs? |
 | `deploy.yml` | a gating workflow finishing on `main`, a bot-started Validate passing, hourly, manual | Which `main` commit may shared-server run? |
 | `rerun.yml` | a workflow with a macOS job finishing red, a bot-started Validate Macs that did not pass, manual | Did GitHub ever run what failed? |
-| `update-github-sources.yml` | schedule / manual | Are the GitHub release pins current? |
+| `update-github-sources.yml` | schedule / manual | Are the GitHub release pins, except kb's, current? |
+| `update-kb.yml` | hourly, manual | Are kb's two pins current? |
 | `tailscale-policy.yml` | PRs changing the policy | Is the Tailscale ACL valid? |
 | `tailscale-reconcile.yml` | push to `main` that can change Tailscale state, manual | Does the tailnet match the current `main` (Services, then policy)? |
 
