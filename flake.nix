@@ -177,7 +177,7 @@
             ];
           }
           ''
-            bash ${./scripts/tests/deploy-gate-check.sh} ${./scripts/deploy-gate} ${./scripts/tests/gh-runs-stub.sh} ${./.github/workflows}
+            bash ${./scripts/tests/deploy-gate-check.sh} ${./scripts/deploy-gate} ${./scripts/tests/gh-runs-stub.sh} ${./.github/workflows} ${./scripts/merge-update-pr}
             touch "$out"
           '';
 
@@ -203,6 +203,7 @@
 
       # Unit tests of canvas-link's rules (modules/stacks/ai-agents/canvas-links).
       canvasLinksCheck =
+        pkgs:
         pkgs.runCommand "canvas-links-check"
           {
             nativeBuildInputs = [ pkgs.nodejs ];
@@ -230,6 +231,12 @@
             bash ${./scripts/tests/audit-apps.sh} ${./scripts/lib/audit-probes.sh} ${./scripts/lib/audit-apps.sh}
             touch "$out"
           '';
+
+      # What `rebuild` on a Mac says of CI's Mac lane.
+      macLaneCheck = pkgs.runCommand "mac-lane-check" { nativeBuildInputs = [ pkgs.jq ]; } ''
+        bash ${./scripts/tests/mac-lane.sh} ${./scripts/lib/mac-lane.sh}
+        touch "$out"
+      '';
 
       # What every host shares, whatever its platform: the typed options,
       # its name, the tailnet it joins, and this repo's package overlay.
@@ -325,42 +332,13 @@
             }
           ];
         };
-      executorContractCheck =
-        pkgs:
-        import ./modules/options/package-executors-check.nix {
-          inherit pkgs;
-          inherit (self) darwinConfigurations nixosConfigurations;
-        };
-
-    in
-    {
-      overlays.default =
-        final: _previous:
-        import ./pkgs {
-          pkgs = final;
-          inherit
-            pyproject-build-systems
-            pyproject-nix
-            uv2nix
-            ;
-        };
-
-      packages.${system} = systemPackages // {
-        default = localPackages.cli-proxy-api;
-      };
-
-      checks.${system} = systemPackages // {
-        inherit systemSetupCheck;
-        package-executors-contract = executorContractCheck pkgs;
+      # The checks of what the Macs and shared-server both run, built on each
+      # platform with that platform's pkgs.
+      sharedChecks = pkgs: {
         npm-global-activation-check = import ./modules/common/home-manager/npm-global-test.nix {
           inherit pkgs;
         };
-        reconcile-scripts-check = reconcileScriptsCheck;
-        audit-lib-check = auditLibCheck;
-        # my.services' restart scripts, built as the NixOS module builds
-        # them and run against a fake systemctl.
-        app-restart-check = import ./modules/nixos/system/app-restart/tests.nix { inherit pkgs; };
-        canvas-links-check = canvasLinksCheck;
+        canvas-links-check = canvasLinksCheck pkgs;
         # Each plugin's store copy, bb's and the agents', holds every
         # relative path its source reaches
         # (modules/common/home-manager/plugin-sources/source.nix).
@@ -383,75 +361,83 @@
           inherit pkgs;
         };
         # The local proxy's CA script and Caddy configuration, run on a high
-        # port in front of a test app.
+        # port in front of a test app; macOS's own verifier joins openssl on
+        # a Mac.
         local-proxy-check = import ./modules/stacks/local-proxy/tests.nix { inherit pkgs; };
         pin-tools-check = pinToolsCheck pkgs;
-        deploy-gate-check = deployGateCheck pkgs;
-        system-setup-manifest-personal = systemSetupManifestCheck "popemkt-personal";
-        system-setup-manifest-work = systemSetupManifestCheck "popemkt-work";
-        darwin-personal = self.darwinConfigurations.popemkt-personal.system;
-        darwin-work = self.darwinConfigurations.popemkt-work.system;
       };
 
-      checks.x86_64-linux.app-containers = import ./modules/nixos/system/app-containers/tests.nix {
-        pkgs = (pkgsFor "x86_64-linux").extend self.overlays.default;
+    in
+    {
+      overlays.default =
+        final: _previous:
+        import ./pkgs {
+          pkgs = final;
+          inherit
+            pyproject-build-systems
+            pyproject-nix
+            uv2nix
+            ;
+        };
+
+      packages.${system} = systemPackages // {
+        default = localPackages.cli-proxy-api;
       };
 
-      # The OAuth edge for kb's MCP under its real units and sandboxes
-      # (docs/mcp-edge.md → Tests).
-      checks.x86_64-linux.mcp-edge = import ./modules/stacks/mcp-edge/tests.nix {
-        pkgs = (pkgsFor "x86_64-linux").extend self.overlays.default;
-      };
-
-      # Failed-service and health alerts to ntfy, and the Beszel dashboard,
-      # under their real units (docs/monitoring.md → Tests).
-      checks.x86_64-linux.monitoring = import ./modules/stacks/monitoring/tests.nix {
-        pkgs = (pkgsFor "x86_64-linux").extend self.overlays.default;
-      };
-      # The failed-service queue's handoff, raced (no VM).
-      checks.x86_64-linux.monitoring-queue = import ./modules/stacks/monitoring/queue-check.nix {
-        pkgs = pkgsFor "x86_64-linux";
-      };
-
-      # The pull agent against a local stand-in for GitHub, and the shared-host
-      # rebuild guard beside it (docs/deploys.md → Tests).
-      checks.x86_64-linux.pull-deploy = import ./modules/stacks/pull-deploy/tests.nix {
-        pkgs = pkgsFor "x86_64-linux";
-      };
-
-      # Eval-only: the guard against upheld services a switch would stop
-      # (modules/nixos/system/upheld-units.nix).
-      checks.x86_64-linux.upheld-units = import ./modules/nixos/system/upheld-units-tests.nix {
-        pkgs = pkgsFor "x86_64-linux";
-      };
-
-      checks.x86_64-linux.package-executors-contract = executorContractCheck (pkgsFor "x86_64-linux");
-
-      checks.x86_64-linux.npm-global-activation-check =
-        import ./modules/common/home-manager/npm-global-test.nix
-          {
-            pkgs = pkgsFor "x86_64-linux";
+      # What CI builds for the Macs, on macOS.
+      checks.${system} =
+        sharedChecks pkgs
+        // systemPackages
+        // {
+          inherit systemSetupCheck;
+          reconcile-scripts-check = reconcileScriptsCheck;
+          audit-lib-check = auditLibCheck;
+          mac-lane-check = macLaneCheck;
+          package-executors-contract = import ./modules/options/package-executors-check.nix {
+            inherit pkgs;
+            platform = "darwin";
+            hosts = self.darwinConfigurations;
           };
+          system-setup-manifest-personal = systemSetupManifestCheck "popemkt-personal";
+          system-setup-manifest-work = systemSetupManifestCheck "popemkt-work";
+          darwin-personal = self.darwinConfigurations.popemkt-personal.system;
+          darwin-work = self.darwinConfigurations.popemkt-work.system;
+        };
 
-      checks.x86_64-linux.pin-tools-check = pinToolsCheck (pkgsFor "x86_64-linux");
-
-      checks.x86_64-linux.deploy-gate-check = deployGateCheck (pkgsFor "x86_64-linux");
-
-      checks.x86_64-linux.mcp-servers-check = import ./modules/common/home-manager/mcp-servers/tests.nix {
-        pkgs = pkgsFor "x86_64-linux";
-      };
-
-      checks.x86_64-linux.bb-machine-env-check =
-        import ./modules/common/home-manager/bb-machine-env/tests.nix
-          {
-            pkgs = pkgsFor "x86_64-linux";
+      # What CI builds for shared-server, on Linux.
+      checks.x86_64-linux =
+        let
+          pkgs = pkgsFor "x86_64-linux";
+          # With this repo's own packages, as the host has them.
+          hostPkgs = pkgs.extend self.overlays.default;
+        in
+        sharedChecks pkgs
+        // {
+          app-containers = import ./modules/nixos/system/app-containers/tests.nix { pkgs = hostPkgs; };
+          # my.services' restart scripts, built as the NixOS module builds
+          # them and run against a fake systemctl.
+          app-restart-check = import ./modules/nixos/system/app-restart/tests.nix { inherit pkgs; };
+          # The OAuth edge for kb's MCP under its real units and sandboxes
+          # (docs/mcp-edge.md → Tests).
+          mcp-edge = import ./modules/stacks/mcp-edge/tests.nix { pkgs = hostPkgs; };
+          # Failed-service and health alerts to ntfy, and the Beszel
+          # dashboard, under their real units (docs/monitoring.md → Tests).
+          monitoring = import ./modules/stacks/monitoring/tests.nix { pkgs = hostPkgs; };
+          # The failed-service queue's handoff, raced (no VM).
+          monitoring-queue = import ./modules/stacks/monitoring/queue-check.nix { inherit pkgs; };
+          # The pull agent against a local stand-in for GitHub, and the
+          # shared-host rebuild guard beside it (docs/deploys.md → Tests).
+          pull-deploy = import ./modules/stacks/pull-deploy/tests.nix { inherit pkgs; };
+          deploy-gate-check = deployGateCheck pkgs;
+          # Eval-only: the guard against upheld services a switch would stop
+          # (modules/nixos/system/upheld-units.nix).
+          upheld-units = import ./modules/nixos/system/upheld-units-tests.nix { inherit pkgs; };
+          package-executors-contract = import ./modules/options/package-executors-check.nix {
+            inherit pkgs;
+            platform = "nixos";
+            hosts = self.nixosConfigurations;
           };
-
-      # The same local-proxy check on Linux, minus macOS's own verifier, so
-      # the CA script and Caddy configuration can be exercised off a Mac.
-      checks.x86_64-linux.local-proxy-check = import ./modules/stacks/local-proxy/tests.nix {
-        pkgs = pkgsFor "x86_64-linux";
-      };
+        };
 
       # Per tooling system: the pre-commit gate runs `nix run .#github-sources`
       # on whichever host commits, so Linux needs it too, built from its own pkgs.

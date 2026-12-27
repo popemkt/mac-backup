@@ -1,5 +1,10 @@
 name: Validate
 
+# Is the repo green, and may shared-server run this commit? deploy waits for
+# this (scripts/deploy-gate), so it asks for no macOS runner, which GitHub can
+# take 15 minutes to give, or never does; what the Macs build is Validate
+# Macs' (validate-macs.yml; docs/ci.md → Lanes).
+
 on:
   pull_request:
   push:
@@ -19,7 +24,7 @@ concurrency:
 
 jobs:
   nix:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
 
     steps:
@@ -39,7 +44,7 @@ jobs:
 
       - name: Validate formatting and evaluation
         run: |
-          nix develop -c shellcheck .githooks/pre-commit scripts/github-sources scripts/deadnix-repo scripts/check-tailscale-policy.sh scripts/dev scripts/deploy-gate scripts/merge-update-pr scripts/lib/deploy-guard.sh scripts/lib/post-switch.sh scripts/tests/deploy-gate-check.sh scripts/tests/gh-runs-stub.sh
+          nix develop -c shellcheck .githooks/pre-commit scripts/github-sources scripts/deadnix-repo scripts/check-tailscale-policy.sh scripts/dev scripts/deploy-gate scripts/merge-update-pr scripts/lib/deploy-guard.sh scripts/lib/post-switch.sh scripts/lib/mac-lane.sh scripts/tests/mac-lane.sh scripts/tests/deploy-gate-check.sh scripts/tests/gh-runs-stub.sh
           nix develop -c actionlint
           nix develop -c sh -c 'find . -name "*.nix" -not -path "./.git/*" -print0 | xargs -0 nixfmt --check'
           nix develop -c statix check .
@@ -49,14 +54,15 @@ jobs:
       - name: Tailscale policy covers every declared Service
         run: nix develop -c scripts/check-tailscale-policy.sh check
 
-      - name: Build flake checks
+      # shared-server's (the flake's checks.x86_64-linux): the tests of what
+      # it runs, some in a NixOS virtual machine.
+      - name: Build shared-server's flake checks
         run: nix flake check
 
   # kb itself is built and tested in popemkt/kb; this repo only holds a small
   # kb store. The job checks that data, and the GAP markers that cite it, with
   # the release `kb` the flake pins, the same one every host installs, inside
-  # the dev shell like the hook. It reads files alone, so it asks for no
-  # macOS runner, which GitHub can take 15 minutes to give, or never does.
+  # the dev shell like the hook.
   kb-data:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -85,15 +91,13 @@ jobs:
 
   # GitHub announces no run its own token started, so a Validate that
   # scripts/merge-update-pr started after a bot merge ends without the
-  # workflow_run that deploy.yml and rerun.yml start on. This run starts them
-  # itself: the deploy gate when it passed (else the bot's commit would wait
-  # for the gate's hourly schedule, which GitHub runs about every 9 hours;
-  # median gap, 2026-11-26 to 12-11), and otherwise rerun.yml, which decides
-  # whether GitHub never ran what did not pass. Both wait for this run to end
-  # before they read it (docs/deploys.md → The gate, docs/ci.md → Lost jobs).
-  # A dispatch is the one event that token may start
-  # a workflow with. The actor is who started the run first: one a person
-  # started again is announced no more than before.
+  # workflow_run that deploy.yml starts on. When it passed, it starts the
+  # deploy gate itself; else the bot's commit would wait for the gate's hourly
+  # schedule, which GitHub runs about every 9 hours (median gap, 2026-11-26 to
+  # 12-11). The gate waits for this run to end before it reads it
+  # (docs/deploys.md → The gate). A dispatch is the one event that token may
+  # start a workflow with. The actor is who started the run first: one a
+  # person started again is announced no more than before.
   announce-end:
     needs: [nix, kb-data]
     if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'github-actions[bot]'
@@ -109,11 +113,11 @@ jobs:
       # Passed is the one result read here. A job GitHub finds no runner for is
       # `cancelled` in the API but reaches `needs` as neither that nor
       # `failure`, so a test for those two takes it for passed.
-      - name: Start the deploy gate if every job passed, else the rerun of lost jobs
+      - name: Start the deploy gate if every job passed
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq -c 'map_values(.result)' <<<"$NEEDS"
-          next=rerun.yml
-          if jq -e '[.[].result] | all(. == "success")' <<<"$NEEDS" >/dev/null; then next=deploy.yml; fi
-          gh workflow run "$next" --repo "$REPO" --ref main -f after-run="$RUN"
+          if jq -e '[.[].result] | all(. == "success")' <<<"$NEEDS" >/dev/null; then
+            gh workflow run deploy.yml --repo "$REPO" --ref main -f after-run="$RUN"
+          fi

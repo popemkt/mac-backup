@@ -1,0 +1,63 @@
+name: Validate Macs
+
+# Would `rebuild` work on the two Macs? The other lane, Validate, answers
+# whether shared-server may run a commit, and deploy waits for that one
+# alone: GitHub does not always have a macOS runner to give, and what a Mac
+# cannot build is no reason to hold the server back. `rebuild` on a Mac says
+# so when this did not pass on the commit it applies (docs/ci.md → Lanes).
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  # scripts/merge-update-pr starts it on main after a bot merge, whose push
+  # starts no workflow (docs/deploys.md → The gate).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-macs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Both Macs' systems, the packages they install, and the checks of what
+  # they run (the flake's checks.aarch64-darwin). What reads files alone is
+  # Validate's.
+  macs:
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v22
+
+      - name: Build the Macs' flake checks
+        run: nix flake check
+
+  # GitHub announces no run its own token started, so one that
+  # scripts/merge-update-pr started ends without the workflow_run rerun.yml
+  # starts on, and starts it itself when it did not pass. "Did not pass" is
+  # anything but success: a job GitHub finds no runner for is `cancelled` in
+  # the API but reaches `needs` as neither that nor `failure`. The actor is
+  # who started the run first: one a person started again is announced no more
+  # than before (docs/ci.md → Lost jobs).
+  announce-end:
+    needs: macs
+    if: always() && needs.macs.result != 'success' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the rerun of lost jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: gh workflow run rerun.yml --repo "$REPO" --ref main -f after-run="$RUN"

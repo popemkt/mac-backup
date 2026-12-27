@@ -41,10 +41,10 @@ that is green:
   emits no `workflow_run`, whoever starts it again later: once its other
   jobs pass, its `announce-end` job starts the gate itself with the run's id
   (`after-run`), and the gate waits for that run to end before it reads
-  it. (When one of them did not pass, the job starts
-  [`rerun.yml`](ci.md#lost-jobs) the same way instead.) Without it a bot's commit waited for the gate's hourly schedule,
+  it. Without it a bot's commit waited for the gate's hourly schedule,
   which GitHub ran about every 9 hours (median gap between scheduled runs,
-  2026-11-26 to 12-11).
+  2026-11-26 to 12-11). The Macs' lane is not asked: what they cannot build
+  does not hold the server ([ci.md → Lanes](ci.md#lanes)).
 - **Tailscale reconcile** (`tailscale-reconcile.yml`) is the one workflow
   that writes Tailscale state. It runs on pushes that touch its paths, and
   every run reconciles **the current `main`**, not the commit that triggered
@@ -252,7 +252,7 @@ post-switch steps and a failed unit per bad commit.
   back what the agent applied, including a commit the agent applied while
   `rebuild` waited for the lock, and refusing an unrecognized recorded
   revision unless `REBUILD_LOCAL=1`.
-- `checks.*.deploy-gate-check`
+- `checks.x86_64-linux.deploy-gate-check`
   ([deploy-gate-check.sh](../scripts/tests/deploy-gate-check.sh)): the gate
   against a temporary bare repository and a `gh` that answers the runs API
   from fixtures: creating `deploy`, skipping commits still validating or
@@ -263,10 +263,11 @@ post-switch steps and a failed unit per bad commit.
   trigger, a later reconcile that replaced the candidate's state holding
   it, the path filters matching the workflows, the reconcile checking out
   the current `main` and ending every run with a policy apply (and the PR
-  workflow applying nothing), a bot-started Validate starting the gate
-  once its other jobs pass and the gate waiting for that run, the same
-  for `rerun.yml` when one did not, `rerun.yml` watching every
-  workflow with a macOS job,
+  workflow applying nothing), Validate asking for no macOS runner, a
+  bot's merge starting both lanes, a bot-started Validate starting the gate
+  once its other jobs pass and the gate waiting for that run, a bot-started
+  Validate Macs starting `rerun.yml` when its job did not, `rerun.yml`
+  watching every workflow with a macOS job,
   pull-request runs not counting, never
   moving backwards, a concurrent move winning, and refusing a `deploy` off
   `main`.
