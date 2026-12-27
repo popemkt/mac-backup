@@ -35,18 +35,18 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.37";
+    version = "8.1.38";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.37/CLIProxyAPI_8.1.37_darwin_aarch64.tar.gz";
-      sha256 = "sha256-K3OMSa8+OR57xt1kFI4DFF+ggL1mO8l1Z9/FsarDRTc=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.38/CLIProxyAPI_8.1.38_darwin_aarch64.tar.gz";
+      sha256 = "sha256-fjLj9mQX4GIkLf+R3OKXNhM1B6PzHjdn5YL04ARNpfo=";
     };
   };
   cli-proxy-api-linux = {
     pname = "cli-proxy-api-linux";
-    version = "8.1.37";
+    version = "8.1.38";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.37/CLIProxyAPI_8.1.37_linux_amd64.tar.gz";
-      sha256 = "sha256-5j6JMEo746QzUazGogS2qEtUdZziIPrlPn6Z/aVUgEQ=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.38/CLIProxyAPI_8.1.38_linux_amd64.tar.gz";
+      sha256 = "sha256-7Uc68uKg5vXMNjFtx8SoveY4g2ctRcSqRgU8gAa7mTo=";
     };
   };
   cursor-cli = {
@@ -59,18 +59,18 @@
   };
   genoffice = {
     pname = "genoffice";
-    version = "0.15.549";
+    version = "0.15.893";
     src = fetchurl {
-      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.15.549/GenOffice-0.15.549-arm64.dmg";
-      sha256 = "sha256-v4WwY0G0qF0afA4OdNkF6YI0dPkAHI5GgGZC/uJo6co=";
+      url = "https://github.com/genspark-ai/genoffice/releases/download/v0.15.893/GenOffice-0.15.893-arm64.dmg";
+      sha256 = "sha256-6J++FSxb5BS5vRrm/WlkcfUhppcQ+LwKE8YmkElFeuA=";
     };
   };
   kb = {
     pname = "kb";
-    version = "0.3.1-nightly.20261227062628";
+    version = "0.3.1-nightly.20261227094249";
     src = fetchurl {
-      url = "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261227062628/kb-0.3.1-nightly.20261227062628.tar.gz";
-      sha256 = "sha256-smw/FqXX3FvFaPLKFhTYrJdO/Uj5cPUJPkBsw69SE8I=";
+      url = "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261227094249/kb-0.3.1-nightly.20261227094249.tar.gz";
+      sha256 = "sha256-xEAhYq2hf9c0hVuP10+rhJ+qRKcfCyl3rMVkSMj+Ddo=";
     };
     provenanceRepo = "popemkt/kb";
     provenanceSourceRef = "refs/heads/main";
