@@ -22,6 +22,11 @@ while [ "$#" -gt 0 ]; do
     *) shift ;;
   esac
 done
+# Every run must send image pulls past Docker Hub's quota.
+if [[ "$(<"${CONTAINERS_REGISTRIES_CONF:-/dev/null}")" != *mirror.gcr.io* ]]; then
+  echo "stub: no registry mirror configured" >&2
+  exit 1
+fi
 mkdir -p "$build_dir"
 text="$(<"$config")"
 

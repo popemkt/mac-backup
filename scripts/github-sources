@@ -104,10 +104,21 @@ prepare_nvfetcher_auth() {
 
 # The one way this script runs nvfetcher: a configuration into a build
 # directory, with the credentials prepare_nvfetcher_auth set up, if any.
+# A container image is asked of Google's mirror of Docker Hub first, and of
+# Docker Hub when the mirror has none: Docker Hub counts anonymous pulls by
+# address, and a GitHub runner's is shared, so it can be out of pulls before
+# this run made one (toomanyrequests, 2026-12-27). The image keeps its name
+# and digest, whoever served it.
 generate_sources() {
-  local config="$1" build_dir="$2"
+  local config="$1" build_dir="$2" registries="$WORK_DIR/registries.conf"
   shift 2
-  nvfetcher \
+  cat >"$registries" <<'EOF'
+[[registry]]
+location = "docker.io"
+[[registry.mirror]]
+location = "mirror.gcr.io"
+EOF
+  CONTAINERS_REGISTRIES_CONF="$registries" nvfetcher \
     "${NVFETCHER_AUTH_ARGS[@]}" \
     --config "$config" \
     --build-dir "$build_dir" \
