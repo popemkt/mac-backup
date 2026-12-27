@@ -1,5 +1,24 @@
 # Cognee Service
 
+**Switched off since 2026-12-27: no host enables either role.** Nobody was
+using it, while on `shared-server` the API held about 11 GB of memory, its model
+calls failed (the proxy did not know `LLM_MODEL`) and the UI restarted on a
+failing build. The module, its version pins and this document stay, so the rest
+describes Cognee as it runs when enabled. To turn it back on, revert the commit
+that switched it off (the host switches, the `svc:cognee` target and its two
+policy entries), and fix the model and the UI build.
+
+A rebuild does not remove everything. These stay until removed by hand:
+
+- `shared-server`: databases and credentials under popemkt's
+  `~/.local/share/cognee` and `~/.local/state/cognee`, the `cognee` uv tool,
+  and the `svc:cognee` definition in the Tailscale admin console.
+- Each Mac: the Claude Code and Codex plugins and their marketplace (their
+  hooks run in every session until uninstalled), `~/.cognee-plugin`,
+  `~/.local/state/cognee` with the client key, the `cognee-mcp` uv tool, and on
+  `popemkt-personal` the databases from before the move in
+  `~/.local/share/cognee`.
+
 Cognee runs as an authenticated private service on `shared-server`, as
 popemkt's account (`my.stacks.ai-agents.cognee.server` in
 `hosts/shared-server`). The machine configuration owns the deployed version,

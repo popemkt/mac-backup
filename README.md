@@ -96,7 +96,6 @@ have an operational readiness check.
 | **Cursor CLI** | Managed by Nix; run `agent login`, then use `agent` (or `cursor-agent`) |
 | **Oh My Pi** | Managed as a Bun global; its command is `omp` (open a new shell after the first rebuild) |
 | **CLIProxyAPI OAuth** | Follow `system-setup next`; credentials are intentionally not tracked |
-| **Cognee** | Follow `system-setup next` for service approval and agent enrollment; see `docs/cognee.md` |
 | **Claudex** | After Codex OAuth, run `claudex` for Claude Code backed by GPT-5.6 Sol; normal `claude` remains unchanged |
 | **App sign-ins** | Claude, Discord, Warp, Lens — manual |
 | **CuaDriver (TryCUA)** | Install: `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/trycua/cua/main/libs/cua-driver/scripts/install.sh)"` → `cua-driver permissions grant` |
@@ -198,7 +197,7 @@ in [Module Boundaries](AGENTS.md#module-boundaries).
 | **nvfetcher + `pkgs/`** | pinned direct release packages | `nvfetcher.toml` + `_sources/` |
 | **kb** | the repo's knowledge base: todos, notes, rules and gaps as nodes; the tool is [popemkt/kb](https://github.com/popemkt/kb)'s release, pinned like the other release packages | `.kb/` (data), `pkgs/kb` (package) |
 | **Tailscale** | app, MagicDNS domain, private services, and access policy | `modules/stacks/vpn/`, host declarations, and `configs/tailscale/policy.hujson` |
-| **Cognee** | pinned service version, systemd units on shared-server, Mac clients, routing, and non-secret configuration | `modules/stacks/ai-agents/cognee/` |
+| **Cognee** | pinned service version, systemd units on shared-server, Mac clients, routing, and non-secret configuration; off on every host (`docs/cognee.md`) | `modules/stacks/ai-agents/cognee/` |
 | **system-setup** | declared external requirements, dependency ordering, enrollment guidance, readiness checks | `modules/darwin/system/system-setup/default.nix` |
 | **`configs/`** | Raycast / Vorssaint exports | manual import on new machine |
 | **Manual** | SSH keys, credentials, Hermes plist, editable uv tools | — |
