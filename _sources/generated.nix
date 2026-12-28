@@ -67,10 +67,10 @@
   };
   kb = {
     pname = "kb";
-    version = "0.3.1-nightly.20261228052742";
+    version = "0.3.1-nightly.20261228094422";
     src = fetchurl {
-      url = "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261228052742/kb-0.3.1-nightly.20261228052742.tar.gz";
-      sha256 = "sha256-1c81eLxt2gy4lf0Zb1BkFz+6EqO8qCV435eAh5owNg8=";
+      url = "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261228094422/kb-0.3.1-nightly.20261228094422.tar.gz";
+      sha256 = "sha256-6zhNWcgLIjiJFkgxFUffh4W8aaVZXkJPU+XWVS78olE=";
     };
     provenanceRepo = "popemkt/kb";
     provenanceSourceRef = "refs/heads/main";
@@ -78,10 +78,10 @@
   };
   kb-linux = {
     pname = "kb-linux";
-    version = "0.3.1-nightly.20261228052742";
+    version = "0.3.1-nightly.20261228094422";
     src = fetchurl {
-      url = "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261228052742/kb-0.3.1-nightly.20261228052742-x86_64-linux.tar.gz";
-      sha256 = "sha256-RBBqmBl0xYEqBVuhvRBAJryzpLZWuiOzqOcLfGy1Yzg=";
+      url = "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261228094422/kb-0.3.1-nightly.20261228094422-x86_64-linux.tar.gz";
+      sha256 = "sha256-0+sWD2dRftK8cQTmXJBAHX3B6CsJJKAHN6D7JxS3rHs=";
     };
     provenanceRepo = "popemkt/kb";
     provenanceSourceRef = "refs/heads/main";
