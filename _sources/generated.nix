@@ -8,10 +8,10 @@
 {
   antigravity-cli = {
     pname = "antigravity-cli";
-    version = "1.6.4-4620199824064512";
+    version = "1.6.5-6320729260687360";
     src = fetchurl {
-      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/linux-x64/cli_linux_x64.tar.gz";
-      sha256 = "sha256-ZwNMkPvYmlC/R0oQMcKu+KSvkjPum6sIWhA2Ns1Bf/A=";
+      url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.5-6320729260687360/linux-x64/cli_linux_x64.tar.gz";
+      sha256 = "sha256-MI8ZIeMUjmvQo0FMAzsuEx7KUwAWxjO7OgKDx8LVEws=";
     };
   };
   axioms = {
@@ -35,18 +35,18 @@
   };
   cli-proxy-api = {
     pname = "cli-proxy-api";
-    version = "8.1.38";
+    version = "8.1.40";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.38/CLIProxyAPI_8.1.38_darwin_aarch64.tar.gz";
-      sha256 = "sha256-fjLj9mQX4GIkLf+R3OKXNhM1B6PzHjdn5YL04ARNpfo=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.40/CLIProxyAPI_8.1.40_darwin_aarch64.tar.gz";
+      sha256 = "sha256-OhMx1deNxTiOTKEKhHFX1MPxjnIfE5R2xpzGhc5fMp4=";
     };
   };
   cli-proxy-api-linux = {
     pname = "cli-proxy-api-linux";
-    version = "8.1.38";
+    version = "8.1.40";
     src = fetchurl {
-      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.38/CLIProxyAPI_8.1.38_linux_amd64.tar.gz";
-      sha256 = "sha256-7Uc68uKg5vXMNjFtx8SoveY4g2ctRcSqRgU8gAa7mTo=";
+      url = "https://github.com/router-for-me/CLIProxyAPI/releases/download/v8.1.40/CLIProxyAPI_8.1.40_linux_amd64.tar.gz";
+      sha256 = "sha256-EvN7JfNEAShLuYxoSKlqvYF/5Uwt+G9pi4C6Dk5IXWI=";
     };
   };
   cursor-cli = {
@@ -97,12 +97,12 @@
   };
   ntfy-image = {
     pname = "ntfy-image";
-    version = "v2.39.0";
+    version = "v2.40.0";
     src = dockerTools.pullImage {
       imageName = "binwiederhier/ntfy";
-      imageDigest = "sha256:0d9454429e6ae94723076da75068319e9ad6a9a0d1a4cf73004ba9f21a48e16d";
-      sha256 = "sha256-/g7hn7uE0IOeYm7a7/EuUZcjX3IQEBiCuJssKRKj5qA=";
-      finalImageTag = "v2.39.0";
+      imageDigest = "sha256:d8d5029228fea8cbb61feb0b1e1cc83d4efbf883912adf2c89faeb76cc8ea757";
+      sha256 = "sha256-Hk/pYJ69YCZV4mjHRxyu4LkWsDyqNdVR/q+zTSPRaCo=";
+      finalImageTag = "v2.40.0";
       os = "linux";
       arch = "amd64";
     };
