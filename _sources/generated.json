@@ -123,11 +123,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-b8YxIII3KT9wlw7oX0lYLHRE2Aj2xNpLJBJw/mdzV7s=",
+            "sha256": "sha256-mk7kn5EXqdF8tmt04sINmnbDXzBd776uEx5V7nOUDlw=",
             "type": "url",
-            "url": "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261231174108/kb-0.3.1-nightly.20261231174108.tar.gz"
+            "url": "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261231214047/kb-0.3.1-nightly.20261231214047.tar.gz"
         },
-        "version": "0.3.1-nightly.20261231174108"
+        "version": "0.3.1-nightly.20261231214047"
     },
     "kb-linux": {
         "cargoLock": null,
@@ -142,11 +142,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-p/nXDjOIMMAiuvr2qRpcLZWbgI6P+FCZbMksqj41n/A=",
+            "sha256": "sha256-2UHzJrqrCbls2W15dYiwWe2tzEupQuc0sk4dTbB415Y=",
             "type": "url",
-            "url": "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261231174108/kb-0.3.1-nightly.20261231174108-x86_64-linux.tar.gz"
+            "url": "https://github.com/popemkt/kb/releases/download/v0.3.1-nightly.20261231214047/kb-0.3.1-nightly.20261231214047-x86_64-linux.tar.gz"
         },
-        "version": "0.3.1-nightly.20261231174108"
+        "version": "0.3.1-nightly.20261231214047"
     },
     "logseq": {
         "cargoLock": null,
