@@ -1,0 +1,6 @@
+{
+  "name": "maintenance",
+  "version": "1.0.0",
+  "description": "The owner's maintenance conventions: how to upgrade, restart or change anything on a host",
+  "keywords": ["maintenance", "upgrade", "restart"]
+}
